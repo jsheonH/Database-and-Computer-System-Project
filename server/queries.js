@@ -1,3 +1,808 @@
 // Helper file containing our SQL queries
 // They are abstracted into functions to allow for paramters to be easily passed in
+// Each function simply returns the query string
 
+// TODO : Verify all query parameters are of correct type / value / enum (only defaults are implemented)
+
+// Route 1: GET /listings/search
+const filteredListingSearch_query = (
+    borough,
+    price_lower = 0,
+    price_higher = 1000000,
+    room_type = 'ENTIRE',
+    accommodates_bound = 0,
+    availability_bound = 0
+) => {
+    return `
+    SELECT l.id,
+        l.name,
+        l.price,
+        l.estimated_price,
+        l.room_type,
+        l.accommodates,
+        l.bedrooms,
+        l.beds,
+        l.availability_365,
+        n.name AS neighborhood_name,
+        b.name AS borough_name,
+        l.latitude,
+        l.longitude,
+        lrs.rating,
+        lrs.number_of_reviews
+    FROM listings l
+            JOIN neighborhoods n ON l.neighborhood_id = n.id
+            JOIN boroughs b ON n.borough_id = b.id
+            LEFT JOIN listing_review_summary lrs ON l.id = lrs.listing_id
+    WHERE b.name = ${borough}
+    AND l.estimated_price >= ${price_lower}
+    AND l.estimated_price <= ${price_higher}
+    AND l.room_type = ${room_type}
+    AND l.accommodates >= ${accommodates_bound}
+    AND l.availability_365 >= ${availability_bound}
+    ORDER BY l.estimated_price ASC;
+    `;
+}
+
+// Route 2: GET /crimes/search
+const crimeIncidentSearch_query = (
+    borough_id,
+    start_date = '2025-01-01',
+    end_date = '2025-12-31',
+    offense_level = 'FELONY',
+    crime_status = 'COMPLETED',
+) => {
+    return `
+    SELECT
+        ci.id,
+        ci.complaint_number,
+        ci.complaint_date,
+        ci.status,
+        ci.latitude,
+        ci.longitude,
+        o.description AS offense_description,
+        o.category AS offense_category,
+        o.level AS offense_level,
+        b.name AS borough_name,
+        n.name AS neighborhood_name
+    FROM
+        crime_incidents ci
+        INNER JOIN offenses o ON ci.offense_id = o.id
+        LEFT JOIN neighborhoods n ON ci.neighborhood_id = n.id
+        LEFT JOIN boroughs b ON n.borough_id = b.id
+    WHERE
+        b.id = ${borough_id}
+        AND ci.complaint_date >= ${start_date}
+        AND ci.complaint_date <= ${end_date}
+        AND o.level = ${offense_level}
+        AND ci.status = ${crime_status}
+        AND ci.latitude IS NOT NULL
+        AND ci.longitude IS NOT NULL
+    ORDER BY
+        ci.complaint_date DESC,
+        ci.id;
+    `;
+}
+
+// Route 3: GET /boroughs/crime-stats
+const boroughCrimeStats_query = (
+    start_date = '2025-01-01',
+    end_date = '2025-12-31'
+) => {
+    return `
+    SELECT
+    b.name AS borough,
+    o.category AS offense_category,
+
+    COUNT(ci.id) AS total_crimes,
+
+    SUM(o.level = 'FELONY') AS felony_count,
+    SUM(o.level = 'MISDEMEANOR') AS misdemeanor_count,
+    SUM(o.level = 'VIOLATION') AS violation_count
+
+    FROM crime_incidents ci
+    JOIN neighborhoods n ON ci.neighborhood_id = n.id
+    JOIN boroughs b ON n.borough_id = b.id
+    JOIN offenses o ON ci.offense_id = o.id
+
+    WHERE ci.complaint_date >= ${start_date} AND ci.complaint_date <= ${end_date}
+
+    GROUP BY
+    b.name,
+    o.category
+
+    ORDER BY
+    total_crimes DESC,
+    b.name,
+    o.category;
+    `;
+}
+
+// Route 4: GET /neighborhoods/pricing
+const neighborhoodPricing_query = () => {
+    return `
+    SELECT n.id,
+      n.name                            AS neighborhood_name,
+      b.name                            AS borough_name,
+      COUNT(l.id)                       AS total_listings,
+      ROUND(AVG(l.estimated_price), 2)  AS avg_price,
+      ROUND(MIN(l.estimated_price), 2)  AS min_price,
+      ROUND(MAX(l.estimated_price), 2)  AS max_price,
+      ROUND(AVG(l.availability_365), 1) AS avg_availability,
+      ROUND(AVG(lrs.rating), 2)         AS avg_rating,
+      COUNT(CASE
+                WHEN l.room_type = 'ENTIRE' THEN 1
+                ELSE 0 END)             AS entire_home_count,
+      COUNT(CASE
+                WHEN l.room_type = 'PRIVATE_ROOM' THEN 1
+                ELSE 0 END)             AS private_room_count
+    FROM neighborhoods n
+            JOIN boroughs b ON n.borough_id = b.id
+            LEFT JOIN listings l ON l.neighborhood_id = n.id
+            LEFT JOIN listing_review_summary lrs ON l.id = lrs.listing_id
+    GROUP BY n.id, n.name, b.name
+    HAVING total_listings > 0
+    ORDER BY avg_price DESC;
+    `;
+}
+
+// Route 5: GET /neighborhoods/safety-ranking
+const neighborhoodSafetyRanking_query = (
+    limit = 10,
+    order = 'safest'
+) => {
+    return `
+    SELECT
+  n.id AS neighborhood_id,
+  n.name AS neighborhood_name,
+  b.name AS borough_name,
+  crime_stats.felony_count AS felony_count,
+  crime_stats.misdemeanor_count AS misdemeanor_count,
+  crime_stats.violation_count AS violation_count,
+  crime_stats.total_crime_count AS total_crime_count,
+  crime_stats.weighted_crime_score AS weighted_crime_score,
+  listing_stats.total_listings AS total_listings,
+  listing_stats.avg_listing_price AS avg_listing_price
+FROM
+  neighborhoods n
+  LEFT JOIN boroughs b ON n.borough_id = b.id
+  LEFT JOIN (
+      SELECT
+          ci.neighborhood_id,
+          COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END) AS felony_count,
+          COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END) AS misdemeanor_count,
+          COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END) AS violation_count,
+          COUNT(ci.id) AS total_crime_count,
+          (COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END) * 3 +
+           COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END) * 2 +
+           COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END) * 1) AS weighted_crime_score
+      FROM
+          crime_incidents ci
+          INNER JOIN offenses o ON ci.offense_id = o.id
+      WHERE
+          ci.neighborhood_id IS NOT NULL
+      GROUP BY
+          ci.neighborhood_id
+  ) crime_stats ON n.id = crime_stats.neighborhood_id
+  LEFT JOIN (
+      SELECT
+          l.neighborhood_id,
+          COUNT(l.id) AS total_listings,
+          ROUND(AVG(l.estimated_price), 2) AS avg_listing_price
+      FROM
+          listings l
+      WHERE
+          l.neighborhood_id IS NOT NULL
+      GROUP BY
+          l.neighborhood_id
+  ) listing_stats ON n.id = listing_stats.neighborhood_id
+WHERE
+  crime_stats.neighborhood_id IS NOT NULL
+ORDER BY
+  weighted_crime_score ${order === 'safest' ? 'ASC' : 'DESC'}
+LIMIT ${limit}
+    `;
+}
+
+// route 6: GET /hosts/:host_id/profile
+const hostProfile_query = (
+    host_id
+) => {
+    return `
+    SELECT
+   h.id,
+   h.is_superhost,
+   h.picture_url,
+   h.about,
+   h.acceptance_rate,
+   COUNT(l.id) AS total_listings,
+   ROUND(AVG(l.estimated_price), 2) AS avg_listing_price,
+   ROUND(MIN(l.estimated_price), 2) AS min_price,
+   ROUND(MAX(l.estimated_price), 2) AS max_price,
+   ROUND(AVG(lrs.rating), 2) AS avg_rating,
+   SUM(lrs.number_of_reviews) AS total_reviews,
+   COUNT(DISTINCT n.borough_id) AS boroughs_operated_in,
+   COUNT(DISTINCT l.neighborhood_id) AS neighborhoods_operated_in,
+   COUNT(CASE WHEN l.room_type = 'ENTIRE' THEN 1 END) AS entire_homes,
+   COUNT(CASE WHEN l.room_type = 'PRIVATE_ROOM' THEN 1 END) AS private_rooms
+FROM hosts h
+LEFT JOIN listings l ON l.host_id = h.id
+LEFT JOIN listing_review_summary lrs ON lrs.listing_id = l.id
+LEFT JOIN neighborhoods n ON l.neighborhood_id = n.id
+WHERE h.id = ${host_id}
+GROUP BY h.id, h.is_superhost, h.picture_url, h.about, h.acceptance_rate;
+    `;
+}
+
+// Route 7: GET /listings/safety-score
+const listingSafetyScore_query = (
+    neighborhood_id,
+    radius_miles = 0.5,
+) => {
+    // Convert radius_miles to degree offsets
+    // Rough ~1 degree constants from google about NYC
+    const latitude_offset = radius_miles / 69;
+    const longitude_offset = radius_miles / 52.3;
+    
+    return `
+    WITH neighborhood_crime_stats AS
+        (SELECT ci.neighborhood_id,
+                COUNT(*) AS neighborhood_total_crimes,
+                (
+                    COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END) * 3 +
+                    COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END) * 2 +
+                    COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END) * 1
+                    )    AS neighborhood_weighted_crime
+         FROM crime_incidents ci
+                  JOIN offenses o
+                       ON ci.offense_id = o.id
+         WHERE ci.neighborhood_id = ${neighborhood_id}
+         GROUP BY ci.neighborhood_id)
+SELECT x.listing_id,
+      x.listing_name,
+      x.estimated_price,
+      x.availability_365,
+      x.latitude,
+      x.longitude,
+      x.neighborhood_name,
+      x.borough_name,
+      x.rating,
+      x.number_of_reviews,
+      x.crimes_within_box,
+      x.felony_count,
+      x.misdemeanor_count,
+      x.violation_count,
+      x.listing_weighted_crime,
+      x.neighborhood_total_crimes,
+      x.neighborhood_weighted_crime,
+      ROUND(
+              CASE
+                  WHEN x.neighborhood_weighted_crime IS NULL
+                      OR x.neighborhood_weighted_crime = 0
+                      THEN 100
+                  ELSE
+                      (1 - x.listing_weighted_crime /
+                           x.neighborhood_weighted_crime) * 100
+                  END,
+              2
+      ) AS safety_score_0_100
+FROM (SELECT l.id         AS listing_id,
+            l.name       AS listing_name,
+            l.estimated_price,
+            l.availability_365,
+            l.latitude,
+            l.longitude,
+            n.name       AS neighborhood_name,
+            b.name       AS borough_name,
+            lrs.rating,
+            lrs.number_of_reviews,
+            COUNT(ci.id) AS crimes_within_box,
+            COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END)
+                         AS felony_count,
+            COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END)
+                         AS misdemeanor_count,
+            COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END)
+                         AS violation_count,
+            (
+                COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END) * 3 +
+                COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END) * 2 +
+                COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END) * 1
+                )        AS listing_weighted_crime,
+            ncs.neighborhood_total_crimes,
+            ncs.neighborhood_weighted_crime
+     FROM listings l
+              JOIN neighborhoods n
+                   ON l.neighborhood_id = n.id
+              JOIN boroughs b
+                   ON n.borough_id = b.id
+              LEFT JOIN listing_review_summary lrs
+                        ON l.id = lrs.listing_id
+              LEFT JOIN neighborhood_crime_stats ncs
+                        ON l.neighborhood_id = ncs.neighborhood_id
+              LEFT JOIN crime_incidents ci
+                        ON ci.latitude >= l.latitude - ${latitude_offset}
+                            AND ci.latitude <= l.latitude + ${latitude_offset}
+                            AND ci.longitude >= l.longitude - ${longitude_offset}
+                            AND ci.longitude <= l.longitude + ${longitude_offset}
+              LEFT JOIN offenses o
+                        ON ci.offense_id = o.id
+     WHERE l.neighborhood_id = ${neighborhood_id}
+     GROUP BY l.id,
+              l.name,
+              l.estimated_price,
+              l.availability_365,
+              l.latitude,
+              l.longitude,
+              n.name,
+              b.name,
+              lrs.rating,
+              lrs.number_of_reviews,
+              ncs.neighborhood_total_crimes,
+              ncs.neighborhood_weighted_crime) x
+ORDER BY safety_score_0_100 DESC;
+    `;
+}
+
+// route 8: GET /investment/top
+const investmentOpportunityRanking_query = (
+    limit = 20,
+    min_listings = 5
+) => {
+    return `
+    SELECT
+   n.id AS neighborhood_id,
+   n.name AS neighborhood_name,
+   b.name AS borough_name,
+
+
+   crime_stats.weighted_crime_score AS weighted_crime_score,
+   crime_stats.total_crime_count AS total_crime_count,
+   citywide_avg_crime.citywide_avg_weighted_crime AS citywide_avg_weighted_crime,
+
+
+   price_stats.avg_price AS avg_listing_price,
+   citywide_avg_price.citywide_avg_price AS citywide_avg_price,
+
+
+   demand_stats.avg_availability AS avg_availability_365,
+   demand_stats.total_listings AS total_listings,
+
+
+   review_stats.avg_rating AS avg_rating,
+   review_stats.avg_review_scores_rating AS avg_review_scores_rating,
+
+
+   (
+       (CASE
+           WHEN crime_stats.weighted_crime_score < citywide_avg_crime.citywide_avg_weighted_crime THEN 1
+           ELSE 0
+       END) * 0.30 +
+
+
+       (CASE
+           WHEN price_stats.avg_price < citywide_avg_price.citywide_avg_price THEN 1
+           ELSE 0
+       END) * 0.25 +
+
+
+       (CASE
+           WHEN demand_stats.avg_availability < 200 THEN 1
+           WHEN demand_stats.avg_availability < 250 THEN 0.5
+           ELSE 0
+       END) * 0.25 +
+
+
+       (CASE
+           WHEN review_stats.avg_rating >= 4.9 THEN 1
+           WHEN review_stats.avg_rating >= 4.8 THEN 0.9
+           WHEN review_stats.avg_rating >= 4.5 THEN 0.8
+           WHEN review_stats.avg_rating >= 4.0 THEN 0.6
+           WHEN review_stats.avg_rating >= 3.5 THEN 0.4
+           ELSE 0
+       END) * 0.20
+   ) AS investment_score
+
+
+FROM
+   neighborhoods n
+   LEFT JOIN boroughs b ON n.borough_id = b.id
+
+
+   LEFT JOIN (
+       SELECT
+           ci.neighborhood_id,
+           COUNT(ci.id) AS total_crime_count,
+           (COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END) * 3 +
+            COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END) * 2 +
+            COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END) * 1) AS weighted_crime_score
+       FROM
+           crime_incidents ci
+           INNER JOIN offenses o ON ci.offense_id = o.id
+       WHERE
+           ci.neighborhood_id IS NOT NULL
+       GROUP BY
+           ci.neighborhood_id
+   ) crime_stats ON n.id = crime_stats.neighborhood_id
+
+
+   CROSS JOIN (
+       SELECT
+           AVG(weighted_score) AS citywide_avg_weighted_crime
+       FROM (
+           SELECT
+               ci.neighborhood_id,
+               (COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END) * 3 +
+                COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END) * 2 +
+                COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END) * 1) AS weighted_score
+           FROM
+               crime_incidents ci
+               INNER JOIN offenses o ON ci.offense_id = o.id
+           WHERE
+               ci.neighborhood_id IS NOT NULL
+           GROUP BY
+               ci.neighborhood_id
+       ) neighborhood_crimes
+   ) citywide_avg_crime
+
+
+   LEFT JOIN (
+       SELECT
+           l.neighborhood_id,
+           AVG(l.estimated_price) AS avg_price
+       FROM
+           listings l
+       WHERE
+           l.neighborhood_id IS NOT NULL
+           AND l.estimated_price IS NOT NULL
+       GROUP BY
+           l.neighborhood_id
+   ) price_stats ON n.id = price_stats.neighborhood_id
+
+
+   CROSS JOIN (
+       SELECT
+           AVG(estimated_price) AS citywide_avg_price
+       FROM
+           listings
+       WHERE
+           estimated_price IS NOT NULL
+   ) citywide_avg_price
+
+
+   LEFT JOIN (
+       SELECT
+           l.neighborhood_id,
+           AVG(l.availability_365) AS avg_availability,
+           COUNT(l.id) AS total_listings
+       FROM
+           listings l
+       WHERE
+           l.neighborhood_id IS NOT NULL
+           AND l.availability_365 IS NOT NULL
+       GROUP BY
+           l.neighborhood_id
+   ) demand_stats ON n.id = demand_stats.neighborhood_id
+
+
+   LEFT JOIN (
+       SELECT
+           l.neighborhood_id,
+           AVG(lrs.rating) AS avg_rating,
+           AVG(lrs.review_scores_rating) AS avg_review_scores_rating
+       FROM
+           listings l
+           INNER JOIN listing_review_summary lrs ON l.id = lrs.listing_id
+       WHERE
+           l.neighborhood_id IS NOT NULL
+           AND lrs.rating IS NOT NULL
+       GROUP BY
+           l.neighborhood_id
+   ) review_stats ON n.id = review_stats.neighborhood_id
+
+
+WHERE
+   crime_stats.neighborhood_id IS NOT NULL
+   AND price_stats.neighborhood_id IS NOT NULL
+   AND demand_stats.neighborhood_id IS NOT NULL
+   AND review_stats.neighborhood_id IS NOT NULL
+   AND demand_stats.total_listings >= ${min_listings}
+
+
+ORDER BY
+   investment_score DESC,
+   avg_rating DESC,
+   avg_listing_price ASC
+
+
+LIMIT ${limit}
+    `;
+}
+
+// Route 9: GET /neighborhoods/:id/compare
+const neighborhoodComparison_query = (
+    neighborhood_id,
+    start_date = '2025-01-01',
+    end_date = '2025-12-31'
+) => {
+    return `
+    WITH neighborhood_info AS
+        (SELECT n.id   AS neighborhood_id,
+                n.name AS neighborhood_name,
+                b.name AS borough_name
+         FROM neighborhoods n
+                  JOIN boroughs b
+                       ON n.borough_id = b.id
+         WHERE n.id = ${neighborhood_id}),
+    listing_stats AS
+        (SELECT l.neighborhood_id,
+                COUNT(l.id) AS total_listings,
+                ROUND(AVG(l.estimated_price), 2)
+                            AS avg_price,
+                ROUND(MIN(l.estimated_price), 2)
+                            AS min_price,
+                ROUND(MAX(l.estimated_price), 2)
+                            AS max_price,
+                ROUND(AVG(l.availability_365), 1)
+                            AS avg_availability,
+                ROUND(AVG(lrs.rating), 2)
+                            AS avg_rating,
+                ROUND(AVG(lrs.review_scores_rating), 2)
+                            AS avg_review_scores_rating
+         FROM listings l
+                  LEFT JOIN listing_review_summary lrs
+                            ON l.id = lrs.listing_id
+         WHERE l.neighborhood_id = ${neighborhood_id}
+           AND l.estimated_price IS NOT NULL
+         GROUP BY l.neighborhood_id),
+    neighborhood_crime_stats AS
+        (SELECT ci.neighborhood_id,
+                COUNT(*) AS total_crimes,
+                COUNT(CASE
+                          WHEN o.level = 'FELONY'
+                              THEN 1 END)
+                         AS felony_count,
+                COUNT(CASE
+                          WHEN o.level = 'MISDEMEANOR'
+                              THEN 1 END)
+                         AS misdemeanor_count,
+                COUNT(CASE
+                          WHEN o.level = 'VIOLATION'
+                              THEN 1 END)
+                         AS violation_count,
+                (
+                    COUNT(CASE
+                              WHEN o.level = 'FELONY'
+                                  THEN 1 END) * 3 +
+                    COUNT(CASE
+                              WHEN o.level = 'MISDEMEANOR'
+                                  THEN 1 END) * 2 +
+                    COUNT(CASE
+                              WHEN o.level = 'VIOLATION'
+                                  THEN 1 END) * 1
+                    )    AS weighted_crime_score
+         FROM crime_incidents ci
+                  JOIN offenses o
+                       ON ci.offense_id = o.id
+         WHERE ci.neighborhood_id = ${neighborhood_id}
+           AND ci.complaint_date >= ${start_date}
+           AND ci.complaint_date <= ${end_date}),
+    crime_category_stats AS
+        (SELECT ci.neighborhood_id,
+                o.category AS offense_category,
+                COUNT(*)   AS category_crime_count
+         FROM crime_incidents ci
+                  JOIN offenses o
+                       ON ci.offense_id = o.id
+         WHERE ci.neighborhood_id = ${neighborhood_id}
+           AND ci.complaint_date >= ${start_date}
+           AND ci.complaint_date <= ${end_date}
+         GROUP BY ci.neighborhood_id,
+                  o.category),
+    all_neighborhood_crime AS
+        (SELECT ci.neighborhood_id,
+                (
+                    COUNT(CASE
+                              WHEN o.level = 'FELONY'
+                                  THEN 1 END) * 3 +
+                    COUNT(CASE
+                              WHEN o.level = 'MISDEMEANOR'
+                                  THEN 1 END) * 2 +
+                    COUNT(CASE
+                              WHEN o.level = 'VIOLATION'
+                                  THEN 1 END) * 1
+                    ) AS weighted_crime_score
+         FROM crime_incidents ci
+                  JOIN offenses o
+                       ON ci.offense_id = o.id
+         WHERE ci.neighborhood_id IS NOT NULL
+           AND ci.complaint_date >= ${start_date}
+           AND ci.complaint_date <= ${end_date}
+         GROUP BY ci.neighborhood_id),
+    crime_range AS
+        (SELECT MIN(weighted_crime_score)
+                    AS min_weighted_crime,
+                MAX(weighted_crime_score)
+                    AS max_weighted_crime
+         FROM all_neighborhood_crime)
+SELECT ni.neighborhood_id,
+      ni.neighborhood_name,
+      ni.borough_name,
+      ls.total_listings,
+      ls.avg_price,
+      ls.min_price,
+      ls.max_price,
+      ls.avg_availability,
+      ls.avg_rating,
+      ls.avg_review_scores_rating,
+      ncs.total_crimes,
+      ncs.felony_count,
+      ncs.misdemeanor_count,
+      ncs.violation_count,
+      ncs.weighted_crime_score,
+      ccs.offense_category,
+      ccs.category_crime_count,
+      ROUND(
+              ncs.total_crimes /
+              NULLIF(ls.total_listings, 0), 2
+      ) AS crimes_per_listing,
+      ROUND(
+              CASE
+                  WHEN cr.max_weighted_crime =
+                       cr.min_weighted_crime
+                      THEN 100
+                  ELSE (
+                           (cr.max_weighted_crime -
+                            ncs.weighted_crime_score) /
+                           (cr.max_weighted_crime -
+                            cr.min_weighted_crime)
+                           ) * 100
+                  END,
+              2
+      ) AS safety_score_0_100
+FROM neighborhood_info ni
+        LEFT JOIN listing_stats ls
+                  ON ni.neighborhood_id = ls.neighborhood_id
+        LEFT JOIN neighborhood_crime_stats ncs
+                  ON ni.neighborhood_id = ncs.neighborhood_id
+        LEFT JOIN crime_category_stats ccs
+                  ON ni.neighborhood_id = ccs.neighborhood_id
+        CROSS JOIN crime_range cr
+ORDER BY ccs.offense_category;
+    `;
+}
+
+// Route 10: GET /listings/best-value
+const bestValueListings_query = (
+    min_availability = 10,
+    min_rating = 4.0,
+    limit = 10
+) => {
+    return `
+    WITH neighborhood_averages AS (
+   SELECT
+       neighborhood_id,
+       AVG(estimated_price) AS avg_price
+   FROM listings
+   GROUP BY neighborhood_id
+),
+neighborhood_crime_stats AS (
+   SELECT
+       ci.neighborhood_id,
+       COUNT(*) AS total_crimes,
+       SUM(CASE
+           WHEN o.level = 'FELONY' THEN 3
+           WHEN o.level = 'MISDEMEANOR' THEN 2
+           ELSE 1
+       END) AS weighted_crime_score
+   FROM crime_incidents ci
+   JOIN offenses o ON ci.offense_id = o.id
+   GROUP BY ci.neighborhood_id
+),
+citywide_avg_crime AS (
+   SELECT
+       AVG(total_crimes) AS avg_crime,
+       AVG(weighted_crime_score) AS avg_weighted_crime
+   FROM neighborhood_crime_stats
+),
+price_range AS (
+   SELECT
+       MIN(estimated_price) AS min_price,
+       MAX(estimated_price) AS max_price
+   FROM listings
+   WHERE estimated_price > 0
+),
+crime_range AS (
+   SELECT
+       MIN(weighted_crime_score) AS min_weighted_crimes,
+       MAX(weighted_crime_score) AS max_weighted_crimes
+   FROM neighborhood_crime_stats
+)
+SELECT
+   l.id,
+   l.name AS listing_name,
+   l.estimated_price AS price,
+   l.availability_365,
+   n.name AS neighborhood_name,
+   b.name AS borough_name,
+   lrs.rating,
+   lrs.number_of_reviews,
+   na.avg_price AS neighborhood_avg_price,
+   ncs.total_crimes AS neighborhood_crimes,
+   ncs.weighted_crime_score AS neighborhood_weighted_crimes,
+   cac.avg_crime AS citywide_avg_crime,
+   ROUND(
+       ((pr.max_price - l.estimated_price) / (pr.max_price - pr.min_price)) * 100,
+       2
+   ) AS price_score,
+   ROUND(
+       ((cr.max_weighted_crimes - ncs.weighted_crime_score) /
+        (cr.max_weighted_crimes - cr.min_weighted_crimes)) * 100,
+       2
+   ) AS safety_score,
+
+
+   ROUND(lrs.rating * 20, 2) AS rating_score,
+   ROUND(
+       (
+           ((pr.max_price - l.estimated_price) / (pr.max_price - pr.min_price)) * 100 * 0.35 +
+           ((cr.max_weighted_crimes - ncs.weighted_crime_score) /
+            (cr.max_weighted_crimes - cr.min_weighted_crimes)) * 100 * 0.40 +
+           lrs.rating * 20 * 0.25
+       ),
+       2
+   ) AS value_score
+FROM listings l
+JOIN neighborhoods n ON l.neighborhood_id = n.id
+JOIN boroughs b ON n.borough_id = b.id
+INNER JOIN listing_review_summary lrs ON l.id = lrs.listing_id
+JOIN neighborhood_averages na ON l.neighborhood_id = na.neighborhood_id
+JOIN neighborhood_crime_stats ncs ON l.neighborhood_id = ncs.neighborhood_id
+CROSS JOIN citywide_avg_crime cac
+CROSS JOIN price_range pr
+CROSS JOIN crime_range cr
+WHERE l.estimated_price < na.avg_price
+ AND ncs.weighted_crime_score < cac.avg_weighted_crime
+ AND l.availability_365 >= ${min_availability}
+ AND lrs.rating >= ${min_rating}
+ORDER BY value_score DESC
+LIMIT ${limit};
+    `;
+}
+
+
+// TODO: Implement routes 11-16
+
+// Route 11: GET /boroughs
+const getBoroughs_query = () => {
+    return `
+    `;
+}
+
+// Route 12: GET /neighborhoods
+const getNeighborhoods_query = () => {
+    return `
+    `;
+}
+
+// Route 13: GET /listings/:listing_id
+const getListingDetails_query = () => {
+    return `
+    `;
+}
+
+// Route 14: GET /crimes/map
+const getCrimesForMap_query = () => {
+    return `
+    `;
+}
+
+// Route 15: GET /listings/map
+const getListingsForMap_query = () => {
+    return `
+    `;
+}
+
+// Route 16: GET /statistics/overview
+const getOverviewStatistics_query = () => {
+    return `
+    `;
+}
