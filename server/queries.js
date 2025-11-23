@@ -7,11 +7,11 @@
 // Route 1: GET /listings/search
 const filteredListingSearch_query = (
     borough,
-    price_lower = 0,
-    price_higher = 1000000,
-    room_type = 'ENTIRE',
-    accommodates_bound = 0,
-    availability_bound = 0
+    price_lower,
+    price_higher,
+    room_type,
+    accommodates_bound,
+    availability_bound
 ) => {
     return `
     SELECT l.id,
@@ -46,10 +46,10 @@ const filteredListingSearch_query = (
 // Route 2: GET /crimes/search
 const crimeIncidentSearch_query = (
     borough_id,
-    start_date = '2025-01-01',
-    end_date = '2025-12-31',
-    offense_level = 'FELONY',
-    crime_status = 'COMPLETED',
+    start_date,
+    end_date,
+    offense_level,
+    crime_status,
 ) => {
     return `
     SELECT
@@ -85,8 +85,8 @@ const crimeIncidentSearch_query = (
 
 // Route 3: GET /boroughs/crime-stats
 const boroughCrimeStats_query = (
-    start_date = '2025-01-01',
-    end_date = '2025-12-31'
+    start_date,
+    end_date
 ) => {
     return `
     SELECT
@@ -147,8 +147,8 @@ const neighborhoodPricing_query = () => {
 
 // Route 5: GET /neighborhoods/safety-ranking
 const neighborhoodSafetyRanking_query = (
-    limit = 10,
-    order = 'safest'
+    limit,
+    order
 ) => {
     return `
     SELECT
@@ -236,7 +236,7 @@ GROUP BY h.id, h.is_superhost, h.picture_url, h.about, h.acceptance_rate;
 // Route 7: GET /listings/safety-score
 const listingSafetyScore_query = (
     neighborhood_id,
-    radius_miles = 0.5,
+    radius_miles,
 ) => {
     // Convert radius_miles to degree offsets
     // Rough ~1 degree constants from google about NYC
@@ -344,8 +344,8 @@ ORDER BY safety_score_0_100 DESC;
 
 // route 8: GET /investment/top
 const investmentOpportunityRanking_query = (
-    limit = 20,
-    min_listings = 5
+    limit,
+    min_listings
 ) => {
     return `
     SELECT
@@ -520,8 +520,8 @@ LIMIT ${limit}
 // Route 9: GET /neighborhoods/:id/compare
 const neighborhoodComparison_query = (
     neighborhood_id,
-    start_date = '2025-01-01',
-    end_date = '2025-12-31'
+    start_date,
+    end_date
 ) => {
     return `
     WITH neighborhood_info AS
@@ -672,9 +672,9 @@ ORDER BY ccs.offense_category;
 
 // Route 10: GET /listings/best-value
 const bestValueListings_query = (
-    min_availability = 10,
-    min_rating = 4.0,
-    limit = 10
+    min_availability,
+    min_rating,
+    limit
 ) => {
     return `
     WITH neighborhood_averages AS (
@@ -806,3 +806,22 @@ const getOverviewStatistics_query = () => {
     return `
     `;
 }
+
+module.exports = {
+    filteredListingSearch_query,
+    crimeIncidentSearch_query,
+    boroughCrimeStats_query,
+    neighborhoodPricing_query,
+    neighborhoodSafetyRanking_query,
+    hostProfile_query,
+    listingSafetyScore_query,
+    investmentOpportunityRanking_query,
+    neighborhoodComparison_query,
+    bestValueListings_query,
+    getBoroughs_query,
+    getNeighborhoods_query,
+    getListingDetails_query,
+    getCrimesForMap_query,
+    getListingsForMap_query,
+    getOverviewStatistics_query
+};
