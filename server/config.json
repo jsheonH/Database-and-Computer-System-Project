@@ -1,0 +1,9 @@
+{
+  "rds_host": "final-project-32.cgto4g6s23wp.us-east-1.rds.amazonaws.com",
+  "rds_port": "3306",
+  "rds_user": "admin",
+  "rds_password": "projectgroup32",
+  "rds_db": "nyc_airbnb_safety",
+  "server_host": "localhost",
+  "server_port": "8080"
+}
