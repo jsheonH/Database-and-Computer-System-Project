@@ -13,11 +13,11 @@ app.get('/debug/express', routes.test_express_connection);
 app.get('/debug/db', routes.test_db_connection);
 
 // Listings routes
-app.get('/listings/:listing_id', routes.getListingDetails);                  // Route 13
 app.get('/listings/search', routes.filteredListingSearch);                   // Route 1
 app.get('/listings/safety-score', routes.listingSafetyScore);                // Route 7
 app.get('/listings/best-value', routes.bestValueListings);                   // Route 10
 app.get('/listings/map', routes.getListingsForMap);                          // Route 15
+app.get('/listings/:listing_id', routes.getListingDetails);                  // Route 13
 
 // Neighborhoods routes
 app.get('/neighborhoods', routes.getNeighborhoods);                          // Route 12

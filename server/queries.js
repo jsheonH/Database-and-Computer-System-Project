@@ -2,8 +2,6 @@
 // They are abstracted into functions to allow for paramters to be easily passed in
 // Each function simply returns the query string
 
-// TODO : Verify all query parameters are of correct type / value / enum (only defaults are implemented)
-
 // Route 1: GET /listings/search
 const filteredListingSearch_query = (
     borough,
@@ -204,6 +202,7 @@ LIMIT ${limit}
 }
 
 // route 6: GET /hosts/:host_id/profile
+// Note : `safety_score` was originally `safety_score_0_100` -> It doesnt actually clamp 0-100, so it was just renamed to be accurate
 const hostProfile_query = (
     host_id
 ) => {
@@ -242,7 +241,7 @@ const listingSafetyScore_query = (
     // Rough ~1 degree constants from google about NYC
     const latitude_offset = radius_miles / 69;
     const longitude_offset = radius_miles / 52.3;
-    
+
     return `
     WITH neighborhood_crime_stats AS
         (SELECT ci.neighborhood_id,
@@ -284,7 +283,7 @@ SELECT x.listing_id,
                            x.neighborhood_weighted_crime) * 100
                   END,
               2
-      ) AS safety_score_0_100
+      ) AS safety_score
 FROM (SELECT l.id         AS listing_id,
             l.name       AS listing_name,
             l.estimated_price,
