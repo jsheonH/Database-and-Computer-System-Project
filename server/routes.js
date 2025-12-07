@@ -326,12 +326,70 @@ const getListingDetails = async function (req, res) {
 
 // Route 14: GET /crimes/map
 const getCrimesForMap = async function (req, res) {
-  res.status(501).json({ error: 'Not implemented yet' });
+  const { min_lat, max_lat, min_lng, max_lng, start_date, end_date, offense_level } = req.query;
+
+  if ([min_lat, max_lat, min_lng, max_lng].some((coord) => coord === undefined)) {
+    res.status(400).json({ error: 'min_lat, max_lat, min_lng, and max_lng parameters are required' });
+    return;
+  }
+
+  const startDate = start_date || '2025-01-01';
+  const endDate = end_date || '2025-12-31';
+  const offenseLevel = offense_level ? `'${offense_level}'` : null;
+
+  const query = queries.getCrimesForMap_query(
+    min_lat,
+    max_lat,
+    min_lng,
+    max_lng,
+    `'${startDate}'`,
+    `'${endDate}'`,
+    offenseLevel
+  );
+
+  connection.query(query, (err, results) => {
+    if (err) {
+      console.log(err);
+      res.status(500).json({ error: 'Database query failed' });
+    } else {
+      res.status(200).json(results);
+    }
+  });
 }
 
 // Route 15: GET /listings/map
 const getListingsForMap = async function (req, res) {
-  res.status(501).json({ error: 'Not implemented yet' });
+  const { min_lat, max_lat, min_lng, max_lng, borough_id, min_price, max_price } = req.query;
+
+  if ([min_lat, max_lat, min_lng, max_lng].some((coord) => coord === undefined)) {
+    res.status(400).json({ error: 'min_lat, max_lat, min_lng, and max_lng parameters are required' });
+    return;
+  }
+
+  const hasMinPrice = min_price !== undefined && min_price !== '';
+  const hasMaxPrice = max_price !== undefined && max_price !== '';
+
+  const resolvedMinPrice = hasMinPrice ? min_price : hasMaxPrice ? 0 : null;
+  const resolvedMaxPrice = hasMaxPrice ? max_price : null;
+
+  const query = queries.getListingsForMap_query(
+    min_lat,
+    max_lat,
+    min_lng,
+    max_lng,
+    borough_id || null,
+    resolvedMinPrice,
+    resolvedMaxPrice
+  );
+
+  connection.query(query, (err, results) => {
+    if (err) {
+      console.log(err);
+      res.status(500).json({ error: 'Database query failed' });
+    } else {
+      res.status(200).json(results);
+    }
+  });
 }
 
 // Route 16: GET /statistics/overview

@@ -240,7 +240,7 @@ const listingSafetyScore_query = (
     // Rough ~1 degree constants from google about NYC
     const latitude_offset = radius_miles / 69;
     const longitude_offset = radius_miles / 52.3;
-    
+
     return `
     WITH neighborhood_crime_stats AS
         (SELECT ci.neighborhood_id,
@@ -788,14 +788,77 @@ const getListingDetails_query = () => {
 }
 
 // Route 14: GET /crimes/map
-const getCrimesForMap_query = () => {
+const getCrimesForMap_query = (
+    min_lat,
+    max_lat,
+    min_lng,
+    max_lng,
+    start_date,
+    end_date,
+    offense_level
+) => {
     return `
+    SELECT
+        ci.id,
+        ci.latitude,
+        ci.longitude,
+        ci.complaint_date,
+        o.level AS offense_level,
+        o.category AS offense_category,
+        o.description AS offense_description
+    FROM crime_incidents ci
+    JOIN offenses o ON ci.offense_id = o.id
+    WHERE ci.latitude IS NOT NULL
+      AND ci.longitude IS NOT NULL
+      AND ci.latitude BETWEEN ${min_lat} AND ${max_lat}
+      AND ci.longitude BETWEEN ${min_lng} AND ${max_lng}
+      AND ci.complaint_date >= ${start_date}
+      AND ci.complaint_date <= ${end_date}
+      ${offense_level ? `AND o.level = ${offense_level}` : ''}
+    ORDER BY ci.complaint_date DESC, ci.id DESC
     `;
 }
 
 // Route 15: GET /listings/map
-const getListingsForMap_query = () => {
+const getListingsForMap_query = (
+    min_lat,
+    max_lat,
+    min_lng,
+    max_lng,
+    borough_id,
+    min_price,
+    max_price
+) => {
+    const priceClause =
+        min_price !== null && max_price !== null
+            ? `AND l.estimated_price BETWEEN ${min_price} AND ${max_price}`
+            : min_price !== null
+                ? `AND l.estimated_price >= ${min_price}`
+                : max_price !== null
+                    ? `AND l.estimated_price <= ${max_price}`
+                    : '';
+
     return `
+    SELECT
+        l.id,
+        l.latitude,
+        l.longitude,
+        l.estimated_price,
+        l.room_type,
+        lrs.rating,
+        n.name AS neighborhood_name
+    FROM listings l
+    LEFT JOIN listing_review_summary lrs ON l.id = lrs.listing_id
+    LEFT JOIN neighborhoods n ON l.neighborhood_id = n.id
+    LEFT JOIN boroughs b ON n.borough_id = b.id
+    WHERE l.latitude IS NOT NULL
+      AND l.longitude IS NOT NULL
+      AND l.latitude BETWEEN ${min_lat} AND ${max_lat}
+      AND l.longitude BETWEEN ${min_lng} AND ${max_lng}
+      ${borough_id ? `AND b.id = ${borough_id}` : ''}
+      ${priceClause}
+    ORDER BY lrs.rating DESC, l.id ASC
+    LIMIT 1000;
     `;
 }
 
