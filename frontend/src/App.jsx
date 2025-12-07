@@ -14,11 +14,13 @@ import Host from './pages/Host'
 import Compare from './pages/Compare'
 import Search from './pages/Search'
 import Analytics from './pages/Analytics'
+import Directory from './pages/Directory'
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<Directory />} />
+      <Route path="/directory" element={<Directory />} />
       <Route path="/home" element={<Home />} />
       <Route path="/listings/search" element={<ListingsSearch />} />
       <Route path="/crimes/search" element={<CrimesSearch />} />
