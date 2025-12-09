@@ -32,28 +32,31 @@ function Home() {
   const [crimeStats, setCrimeStats] = useState([]);
   const [crimeStatsError, setCrimeStatsError] = useState("");
   const [isLoadingCrimeStats, setIsLoadingCrimeStats] = useState(false);
+
   const [crimeMapData, setCrimeMapData] = useState([]);
   const [crimeMapError, setCrimeMapError] = useState("");
   const [isLoadingCrimeMap, setIsLoadingCrimeMap] = useState(false);
-  const [listingMapData, setListingMapData] = useState([]);
-  const [listingMapError, setListingMapError] = useState("");
-  const [isLoadingListingMap, setIsLoadingListingMap] = useState(false);
-  const isLoadingAnyData =
-    isLoadingListings ||
-    isLoadingCrimeStats ||
-    isLoadingCrimeMap ||
-    isLoadingListingMap;
 
-  // Fetch listings
+  // ❗ listingMapData 這個改成直接從 listings 傳到 MapPanel，不再 API fetch
+  const listingMapData = listings;
+
+  const isLoadingAnyData =
+    isLoadingListings || isLoadingCrimeStats || isLoadingCrimeMap;
+
+  /** ----------------------------------------------------
+   * Fetch listings (唯一控制 listings + map markers 的來源)
+   * ---------------------------------------------------- */
   useEffect(() => {
-    // AbortController used to cancel the request if the component unmounts
     const controller = new AbortController();
+
     const fetchListings = async () => {
       setIsLoadingListings(true);
       setListingsError("");
+
       try {
         const params = new URLSearchParams();
         params.set("borough", appliedFilters.borough);
+
         if (appliedFilters.priceLower)
           params.set("price_lower", appliedFilters.priceLower);
         if (appliedFilters.priceUpper)
@@ -67,11 +70,12 @@ function Home() {
 
         const res = await fetch(
           `${API_BASE}/listings/search?${params.toString()}`,
-          {
-            signal: controller.signal,
-          }
+          { signal: controller.signal }
         );
-        if (!res.ok) throw new Error(`Listings request failed (${res.status})`);
+
+        if (!res.ok)
+          throw new Error(`Listings request failed (${res.status})`);
+
         const data = await res.json();
         setListings(Array.isArray(data) ? data : []);
         setVisibleCount(40);
@@ -89,27 +93,31 @@ function Home() {
     return () => controller.abort();
   }, [appliedFilters]);
 
-  // Fetch crime stats
+  /** ----------------------------------------------------
+   * Fetch crime stats
+   * ---------------------------------------------------- */
   useEffect(() => {
-    // AbortController used to cancel the request if the component unmounts
     const controller = new AbortController();
+
     const fetchCrimeStats = async () => {
       setIsLoadingCrimeStats(true);
       setCrimeStatsError("");
+
       try {
         const params = new URLSearchParams();
         if (appliedFilters.startDate)
           params.set("start_date", appliedFilters.startDate);
         if (appliedFilters.endDate)
           params.set("end_date", appliedFilters.endDate);
+
         const res = await fetch(
           `${API_BASE}/boroughs/crime-stats?${params.toString()}`,
-          {
-            signal: controller.signal,
-          }
+          { signal: controller.signal }
         );
+
         if (!res.ok)
           throw new Error(`Crime stats request failed (${res.status})`);
+
         const data = await res.json();
         setCrimeStats(Array.isArray(data) ? data : []);
       } catch (err) {
@@ -126,7 +134,9 @@ function Home() {
     return () => controller.abort();
   }, [appliedFilters.startDate, appliedFilters.endDate]);
 
-  // Calculate crime snapshot
+  /** ----------------------------------------------------
+   * Crime summary (borough level display)
+   * ---------------------------------------------------- */
   const crimeSnapshot = useMemo(() => {
     const rows = crimeStats.filter(
       (row) => row.borough === appliedFilters.borough
@@ -144,12 +154,65 @@ function Home() {
     );
   }, [crimeStats, appliedFilters.borough]);
 
+  /** ----------------------------------------------------
+   * Crime heatmap data
+   * ---------------------------------------------------- */
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchCrimeMap = async () => {
+      setIsLoadingCrimeMap(true);
+      setCrimeMapError("");
+
+      try {
+        const params = new URLSearchParams();
+        params.set("min_lat", NYC_BOUNDS.minLat);
+        params.set("max_lat", NYC_BOUNDS.maxLat);
+        params.set("min_lng", NYC_BOUNDS.minLng);
+        params.set("max_lng", NYC_BOUNDS.maxLng);
+
+        if (appliedFilters.startDate)
+          params.set("start_date", appliedFilters.startDate);
+        if (appliedFilters.endDate)
+          params.set("end_date", appliedFilters.endDate);
+        if (appliedFilters.crimeType)
+          params.set("offense_level", appliedFilters.crimeType);
+
+        const res = await fetch(
+          `${API_BASE}/crimes/map?${params.toString()}`,
+          { signal: controller.signal }
+        );
+
+        if (!res.ok)
+          throw new Error(`Crime map request failed (${res.status})`);
+
+        const data = await res.json();
+        setCrimeMapData(Array.isArray(data) ? data : []);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setCrimeMapError(err.message || "Failed to load crime map");
+          setCrimeMapData([]);
+        }
+      } finally {
+        setIsLoadingCrimeMap(false);
+      }
+    };
+
+    fetchCrimeMap();
+    return () => controller.abort();
+  }, [
+    appliedFilters.startDate,
+    appliedFilters.endDate,
+    appliedFilters.crimeType,
+  ]);
+
+  /** ----------------------------------------------------
+   * Handlers
+   * ---------------------------------------------------- */
   const handleInputChange = (field, value) => {
     setFormState((prev) => ({ ...prev, [field]: value }));
   };
 
-  const getSelectedBoroughId = () =>
-    BOROUGH_OPTIONS.find((b) => b.value === appliedFilters.borough)?.boroughId;
   const handleApply = () => {
     setAppliedFilters(formState);
   };
@@ -166,6 +229,7 @@ function Home() {
       startDate: "",
       endDate: "",
     };
+
     setFormState(reset);
     setAppliedFilters(reset);
     setVisibleCount(40);
@@ -177,100 +241,9 @@ function Home() {
 
   const visibleListings = listings.slice(0, visibleCount);
 
-  // Fetch crime map
-  useEffect(() => {
-    // AbortController used to cancel the request if the component unmounts
-    const controller = new AbortController();
-    const fetchCrimeMap = async () => {
-      setIsLoadingCrimeMap(true);
-      setCrimeMapError("");
-      try {
-        const params = new URLSearchParams();
-        params.set("min_lat", NYC_BOUNDS.minLat);
-        params.set("max_lat", NYC_BOUNDS.maxLat);
-        params.set("min_lng", NYC_BOUNDS.minLng);
-        params.set("max_lng", NYC_BOUNDS.maxLng);
-        if (appliedFilters.startDate)
-          params.set("start_date", appliedFilters.startDate);
-        if (appliedFilters.endDate)
-          params.set("end_date", appliedFilters.endDate);
-        if (appliedFilters.crimeType)
-          params.set("offense_level", appliedFilters.crimeType);
-
-        const res = await fetch(`${API_BASE}/crimes/map?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok)
-          throw new Error(`Crime map request failed (${res.status})`);
-        const data = await res.json();
-        setCrimeMapData(Array.isArray(data) ? data : []);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          setCrimeMapError(err.message || "Failed to load crime map data");
-          setCrimeMapData([]);
-        }
-      } finally {
-        setIsLoadingCrimeMap(false);
-      }
-    };
-
-    fetchCrimeMap();
-    return () => controller.abort();
-  }, [
-    appliedFilters.startDate,
-    appliedFilters.endDate,
-    appliedFilters.crimeType,
-  ]);
-
-  // Fetch listing map
-  useEffect(() => {
-    // AbortController used to cancel the request if the component unmounts
-    const controller = new AbortController();
-    const fetchListingMap = async () => {
-      setIsLoadingListingMap(true);
-      setListingMapError("");
-      try {
-        const params = new URLSearchParams();
-        params.set("min_lat", NYC_BOUNDS.minLat);
-        params.set("max_lat", NYC_BOUNDS.maxLat);
-        params.set("min_lng", NYC_BOUNDS.minLng);
-        params.set("max_lng", NYC_BOUNDS.maxLng);
-        const boroughId = getSelectedBoroughId();
-        if (boroughId) params.set("borough_id", boroughId);
-
-        const hasMin = appliedFilters.priceLower !== "";
-        const hasMax = appliedFilters.priceUpper !== "";
-        if (hasMin) params.set("min_price", appliedFilters.priceLower);
-        if (hasMax) params.set("max_price", appliedFilters.priceUpper);
-
-        const res = await fetch(
-          `${API_BASE}/listings/map?${params.toString()}`,
-          {
-            signal: controller.signal,
-          }
-        );
-        if (!res.ok)
-          throw new Error(`Listing map request failed (${res.status})`);
-        const data = await res.json();
-        setListingMapData(Array.isArray(data) ? data : []);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          setListingMapError(err.message || "Failed to load listing map data");
-          setListingMapData([]);
-        }
-      } finally {
-        setIsLoadingListingMap(false);
-      }
-    };
-
-    fetchListingMap();
-    return () => controller.abort();
-  }, [
-    appliedFilters.borough,
-    appliedFilters.priceLower,
-    appliedFilters.priceUpper,
-  ]);
-
+  /** ----------------------------------------------------
+   * Render
+   * ---------------------------------------------------- */
   return (
     <div className="flex w-full max-w-[1400px] flex-col gap-5 px-6 pb-12 pt-8 text-slate-900">
       <header className="flex flex-col gap-1">
@@ -294,9 +267,9 @@ function Home() {
           isLoadingCrimeMap={isLoadingCrimeMap}
           crimeMapError={crimeMapError}
           crimeMapData={crimeMapData}
-          isLoadingListingMap={isLoadingListingMap}
-          listingMapError={listingMapError}
-          listingMapData={listingMapData}
+          isLoadingListingMap={false}
+          listingMapError={""}
+          listingMapData={listingMapData} // ⭐ listings 當作 map markers
         />
 
         <FiltersPanel
