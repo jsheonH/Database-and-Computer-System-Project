@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 
-// Borough → NYPD borough_id mapping
 const boroughMap = {
   Manhattan: 1,
   Brooklyn: 2,
@@ -9,9 +8,6 @@ const boroughMap = {
   "Staten Island": 5,
 };
 
-/* ------------------------------------
-   BOROUGH COMPARISON CARD (NEW VERSION)
------------------------------------- */
 function ComparisonCard({ item, rank, selectedBorough }) {
   const colors = [
     "bg-red-100 border-red-300",
@@ -51,9 +47,6 @@ function ComparisonCard({ item, rank, selectedBorough }) {
   );
 }
 
-/* ------------------------------------
-   SAFETY CARD
------------------------------------- */
 function SafetyCard({ n, idx }) {
   return (
     <div className="rounded-xl border p-4 shadow-sm bg-white">
@@ -79,9 +72,6 @@ function SafetyCard({ n, idx }) {
   );
 }
 
-/* ------------------------------------
-   TEMPORAL CRIME TREND CARD
------------------------------------- */
 function TrendCard({ crime }) {
   return (
     <div className="rounded-xl border p-4 bg-white shadow-sm">
@@ -96,9 +86,6 @@ function TrendCard({ crime }) {
   );
 }
 
-/* ------------------------------------
-   MAIN PAGE
------------------------------------- */
 export default function CitywideAnalyticsDashboard() {
   const [borough, setBorough] = useState("Brooklyn");
   const [startDate, setStartDate] = useState("2025-01-01");
@@ -108,10 +95,10 @@ export default function CitywideAnalyticsDashboard() {
   const [safetyRanking, setSafetyRanking] = useState([]);
   const [trendData, setTrendData] = useState([]);
 
-  // For SEE MORE (default 6 cards)
   const [visibleCount, setVisibleCount] = useState(6);
 
-  /* -------- Load Borough Crime Stats -------- */
+  const [isSafestMode, setIsSafestMode] = useState(true);
+
   useEffect(() => {
     fetch(
       `http://localhost:8080/boroughs/crime-stats?start_date=${startDate}&end_date=${endDate}`
@@ -121,15 +108,13 @@ export default function CitywideAnalyticsDashboard() {
       .catch(console.error);
   }, [startDate, endDate]);
 
-  /* -------- Load Safety Ranking -------- */
   useEffect(() => {
-    fetch(`http://localhost:8080/neighborhoods/safety-ranking?limit=10&order=safest`)
+    fetch(`http://localhost:8080/neighborhoods/safety-ranking?limit=500&order=safest`)
       .then((res) => res.json())
       .then((data) => setSafetyRanking(Array.isArray(data) ? data : []))
       .catch(console.error);
   }, []);
 
-  /* -------- Load Temporal Crime Trend -------- */
   useEffect(() => {
     const bID = boroughMap[borough];
     fetch(
@@ -138,7 +123,7 @@ export default function CitywideAnalyticsDashboard() {
       .then((res) => res.json())
       .then((data) => {
         setTrendData(Array.isArray(data) ? data : []);
-        setVisibleCount(6); // reset see more
+        setVisibleCount(6);
       })
       .catch(console.error);
   }, [borough, startDate, endDate]);
@@ -147,7 +132,6 @@ export default function CitywideAnalyticsDashboard() {
 
   return (
     <div className="w-full max-w-[1200px] mx-auto px-6 py-10 text-slate-900">
-      {/* HEADER */}
       <header className="mb-8">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
           Crime Analytics
@@ -160,23 +144,40 @@ export default function CitywideAnalyticsDashboard() {
         </p>
       </header>
 
-      {/* SAFEST NEIGHBORHOODS */}
       <section className="mt-5 mb-10">
-        <h2 className="text-xl font-bold mb-1 text-slate-800">Safest Neighborhoods (Top 10)</h2>
-        <p className="text-sm text-slate-600 mb-4">Safest neighborhoods of the year</p>
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="text-xl font-bold text-slate-800">
+            {isSafestMode
+              ? "Safest Neighborhoods (Top 10)"
+              : "Most Dangerous Neighborhoods (Top 10)"}
+          </h2>
+
+          <button
+            onClick={() => setIsSafestMode(!isSafestMode)}
+            className="px-4 py-2 text-sm rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition"
+          >
+            {isSafestMode ? "Show Most Dangerous" : "Show Safest"}
+          </button>
+        </div>
 
         {safetyRanking.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {safetyRanking.map((n, idx) => (
-              <SafetyCard key={idx} n={n} idx={idx} />
-            ))}
+            {[...safetyRanking]
+              .sort((a, b) =>
+                isSafestMode
+                  ? a.weighted_crime_score - b.weighted_crime_score
+                  : b.weighted_crime_score - a.weighted_crime_score
+              )
+              .slice(0, 10)
+              .map((n, idx) => (
+                <SafetyCard key={idx} n={n} idx={idx} />
+              ))}
           </div>
         ) : (
           <p className="text-slate-600">Loading neighborhood rankings...</p>
         )}
       </section>
 
-      {/* FILTER BAR */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
         <div className="flex flex-col">
           <label className="text-sm font-medium mb-1">Borough</label>
@@ -214,9 +215,10 @@ export default function CitywideAnalyticsDashboard() {
         </div>
       </section>
 
-      {/* BOROUGH COMPARISON */}
       <section>
-        <h2 className="text-xl font-bold mb-4 text-slate-800">Borough Crime Comparison</h2>
+        <h2 className="text-xl font-bold mb-4 text-slate-800">
+          Borough Crime Comparison
+        </h2>
 
         {crimeStats.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -237,7 +239,6 @@ export default function CitywideAnalyticsDashboard() {
         )}
       </section>
 
-      {/* TEMPORAL TREND */}
       <section className="mt-10">
         <h2 className="text-xl font-bold mb-3">Temporal Crime Trend</h2>
 
