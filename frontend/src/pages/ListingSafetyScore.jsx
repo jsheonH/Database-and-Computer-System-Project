@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function ListingSafetyScore() {
   const [formData, setFormData] = useState({
@@ -28,7 +30,7 @@ function ListingSafetyScore() {
       params.append('neighborhood_id', formData.neighborhood_id);
       if (formData.radius_miles !== 0.5) params.append('radius_miles', formData.radius_miles);
 
-      const response = await fetch(`http://localhost:8080/listings/safety-score?${params.toString()}`);
+      const response = await fetchWithAuth(`${API_BASE}/listings/safety-score?${params.toString()}`);
       const data = await response.json();
 
       if (!response.ok) {

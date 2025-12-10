@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 export default function InvestPage() {
   // ------------------ State ------------------
@@ -13,7 +14,7 @@ export default function InvestPage() {
 
   // ------------------ Load Investment Rankings ------------------
   useEffect(() => {
-    fetch(`${API_BASE}/investment/top?limit=20&min_listings=5`)
+    fetchWithAuth(`${API_BASE}/investment/top?limit=20&min_listings=5`)
       .then((res) => res.json())
       .then((data) => {
         setInvestmentRank(Array.isArray(data) ? data : []);
@@ -24,7 +25,7 @@ export default function InvestPage() {
 
   // ------------------ Load Best Value Listings ------------------
   useEffect(() => {
-    fetch(
+    fetchWithAuth(
       `${API_BASE}/listings/best-value?min_availability=10&min_rating=4&limit=100`
     )
       .then((res) => res.json())

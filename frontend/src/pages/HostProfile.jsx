@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function HostProfile() {
   const [hostId, setHostId] = useState("");
@@ -13,8 +15,8 @@ function HostProfile() {
     setResults(null);
 
     try {
-      const response = await fetch(
-        `http://localhost:8080/hosts/${hostId}/profile`
+      const response = await fetchWithAuth(
+        `${API_BASE}/hosts/${hostId}/profile`
       );
       const data = await response.json();
 

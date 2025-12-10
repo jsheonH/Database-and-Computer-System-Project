@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { API_BASE } from "../constants";
 import Navbar from "../components/Navbar";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function Listing() {
   const { id } = useParams();
@@ -27,7 +28,7 @@ function Listing() {
       setError("");
 
       try {
-        const res = await fetch(`${API_BASE}/listings/${id}`, {
+        const res = await fetchWithAuth(`${API_BASE}/listings/${id}`, {
           signal: controller.signal,
         });
 
@@ -70,7 +71,7 @@ function Listing() {
         params.set("neighborhood_id", listing.neighborhood_id);
         params.set("radius_miles", "0.5");
 
-        const res = await fetch(
+        const res = await fetchWithAuth(
           `${API_BASE}/listings/safety-score?${params.toString()}`,
           { signal: controller.signal }
         );

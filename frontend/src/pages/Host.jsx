@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function Host() {
   const { id } = useParams();
@@ -20,7 +21,7 @@ function Host() {
       setHost(null);
 
       try {
-        const res = await fetch(`${API_BASE}/hosts/${id}/profile`, {
+        const res = await fetchWithAuth(`${API_BASE}/hosts/${id}/profile`, {
           signal: controller.signal,
         });
         const data = await res.json();

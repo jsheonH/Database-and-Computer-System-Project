@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
+import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 const boroughMap = {
   Manhattan: 1,
@@ -101,8 +103,8 @@ export default function CitywideAnalyticsDashboard() {
   const [isSafestMode, setIsSafestMode] = useState(true);
 
   useEffect(() => {
-    fetch(
-      `http://localhost:8080/boroughs/crime-stats?start_date=${startDate}&end_date=${endDate}`
+    fetchWithAuth(
+      `${API_BASE}/boroughs/crime-stats?start_date=${startDate}&end_date=${endDate}`
     )
       .then((res) => res.json())
       .then((data) => setCrimeStats(data))
@@ -110,7 +112,7 @@ export default function CitywideAnalyticsDashboard() {
   }, [startDate, endDate]);
 
   useEffect(() => {
-    fetch(`http://localhost:8080/neighborhoods/safety-ranking?limit=500&order=safest`)
+    fetchWithAuth(`${API_BASE}/neighborhoods/safety-ranking?limit=500&order=safest`)
       .then((res) => res.json())
       .then((data) => setSafetyRanking(Array.isArray(data) ? data : []))
       .catch(console.error);
@@ -118,8 +120,8 @@ export default function CitywideAnalyticsDashboard() {
 
   useEffect(() => {
     const bID = boroughMap[borough];
-    fetch(
-      `http://localhost:8080/crimes/search?borough_id=${bID}&start_date=${startDate}&end_date=${endDate}`
+    fetchWithAuth(
+      `${API_BASE}/crimes/search?borough_id=${bID}&start_date=${startDate}&end_date=${endDate}`
     )
       .then((res) => res.json())
       .then((data) => {

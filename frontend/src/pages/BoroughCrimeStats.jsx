@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function BoroughCrimeStats() {
   const [formData, setFormData] = useState({
@@ -28,7 +30,7 @@ function BoroughCrimeStats() {
       if (formData.start_date !== '2025-01-01') params.append('start_date', formData.start_date);
       if (formData.end_date !== '2025-12-31') params.append('end_date', formData.end_date);
 
-      const response = await fetch(`http://localhost:8080/boroughs/crime-stats?${params.toString()}`);
+      const response = await fetchWithAuth(`${API_BASE}/boroughs/crime-stats?${params.toString()}`);
       const data = await response.json();
 
       if (!response.ok) {

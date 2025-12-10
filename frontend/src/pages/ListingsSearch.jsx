@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function ListingsSearch() {
   const [formData, setFormData] = useState({
@@ -36,7 +38,7 @@ function ListingsSearch() {
       if (formData.accommodates_bound !== 0) params.append('accommodates_bound', formData.accommodates_bound);
       if (formData.availability_bound !== 0) params.append('availability_bound', formData.availability_bound);
 
-      const response = await fetch(`http://localhost:8080/listings/search?${params.toString()}`);
+      const response = await fetchWithAuth(`${API_BASE}/listings/search?${params.toString()}`);
       const data = await response.json();
 
       if (!response.ok) {

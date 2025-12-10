@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function CrimesSearch() {
   const [formData, setFormData] = useState({
@@ -34,7 +36,7 @@ function CrimesSearch() {
       if (formData.offense_level !== 'FELONY') params.append('offense_level', formData.offense_level);
       if (formData.crime_status !== 'COMPLETED') params.append('crime_status', formData.crime_status);
 
-      const response = await fetch(`http://localhost:8080/crimes/search?${params.toString()}`);
+      const response = await fetchWithAuth(`${API_BASE}/crimes/search?${params.toString()}`);
       const data = await response.json();
 
       if (!response.ok) {

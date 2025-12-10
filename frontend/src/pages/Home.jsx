@@ -11,6 +11,7 @@ import {
   ROOM_TYPES,
   CRIME_TYPES,
 } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function Home() {
   /** ----------------------------------------------------
@@ -69,7 +70,7 @@ function Home() {
         if (appliedFilters.availability)
           params.set("availability_bound", appliedFilters.availability);
 
-        const res = await fetch(
+        const res = await fetchWithAuth(
           `${API_BASE}/listings/search?${params.toString()}`,
           { signal: controller.signal }
         );
@@ -109,7 +110,7 @@ function Home() {
         if (appliedFilters.endDate)
           params.set("end_date", appliedFilters.endDate);
 
-        const res = await fetch(
+        const res = await fetchWithAuth(
           `${API_BASE}/boroughs/crime-stats?${params.toString()}`,
           { signal: controller.signal }
         );
@@ -183,7 +184,7 @@ function Home() {
         if (appliedFilters.crimeType)
           params.set("offense_level", appliedFilters.crimeType);
 
-        const res = await fetch(
+        const res = await fetchWithAuth(
           `${API_BASE}/crimes/map?${params.toString()}`,
           { signal: controller.signal }
         );

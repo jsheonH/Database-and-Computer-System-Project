@@ -6,6 +6,7 @@ import ListingCard from "../components/listings/ListingCard";
 import Navbar from "../components/Navbar";
 
 import { API_BASE, BOROUGH_OPTIONS, ROOM_TYPES } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function Listings() {
   /** ----------------------------------------------------
@@ -63,7 +64,7 @@ function Listings() {
         const url = `${API_BASE}/listings/search?${params.toString()}`;
         console.log("[Listings] Fetching listings:", url);
 
-        const res = await fetch(url, { signal: controller.signal });
+        const res = await fetchWithAuth(url, { signal: controller.signal });
 
         if (!res.ok)
           throw new Error(`Listings request failed (${res.status})`);

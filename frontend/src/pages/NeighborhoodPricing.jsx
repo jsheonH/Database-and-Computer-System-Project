@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { API_BASE } from "../constants";
+import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function NeighborhoodPricing() {
   const [results, setResults] = useState(null);
@@ -11,7 +13,7 @@ function NeighborhoodPricing() {
     setResults(null);
 
     try {
-      const response = await fetch('http://localhost:8080/neighborhoods/pricing');
+      const response = await fetchWithAuth(`${API_BASE}/neighborhoods/pricing`);
       const data = await response.json();
 
       if (!response.ok) {
