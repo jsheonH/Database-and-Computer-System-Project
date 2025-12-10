@@ -14,8 +14,7 @@ const filteredListingSearch_query = (
     return `
     SELECT l.id,
         l.name,
-        l.price,
-        l.estimated_price,
+        l.estimated_price as price,
         l.room_type,
         l.accommodates,
         l.bedrooms,
