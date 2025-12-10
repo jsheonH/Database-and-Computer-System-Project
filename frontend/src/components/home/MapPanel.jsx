@@ -7,6 +7,7 @@ function MapPanel({
   crimeSnapshot,
   crimeMapData,
   listingMapData,
+  selectedBorough,
 }) {
   const mapRef = useRef(null);
   const mapInstance = useRef(null);
@@ -190,7 +191,9 @@ function MapPanel({
         </div>
 
         <div className="col-span-2 rounded-lg border bg-slate-50 p-3">
-          <p className="text-xs text-slate-600">Crime (borough)</p>
+          <p className="text-xs text-slate-600">
+            Crimes in {selectedBorough || "borough"}
+          </p>
           <p className="mt-1 text-2xl font-bold">
             {isLoadingCrimeStats ? "Loading…" : crimeSnapshot?.totalCrimes ?? "-"}
           </p>

@@ -3,11 +3,10 @@ import { Link } from "react-router-dom";
 
 import MapPanel from "../components/home/MapPanel";
 import FiltersPanel from "../components/home/FiltersPanel";
-import ListingsSection from "../components/home/ListingsSection";
 
 import {
   API_BASE,
-  NYC_BOUNDS,
+  BOROUGH_BOUNDS,
   BOROUGH_OPTIONS,
   ROOM_TYPES,
   CRIME_TYPES,
@@ -53,9 +52,7 @@ function Home() {
   const [appliedFilters, setAppliedFilters] = useState(formState);
 
   const [listings, setListings] = useState([]);
-  const [listingsError, setListingsError] = useState("");
   const [isLoadingListings, setIsLoadingListings] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(40);
 
   const [crimeStats, setCrimeStats] = useState([]);
   const [crimeStatsError, setCrimeStatsError] = useState("");
@@ -77,7 +74,6 @@ function Home() {
 
     const fetchListings = async () => {
       setIsLoadingListings(true);
-      setListingsError("");
 
       try {
         const params = new URLSearchParams();
@@ -104,10 +100,8 @@ function Home() {
 
         const data = await res.json();
         setListings(Array.isArray(data) ? data : []);
-        setVisibleCount(40);
       } catch (err) {
         if (err.name !== "AbortError") {
-          setListingsError(err.message || "Failed to load listings");
           setListings([]);
         }
       } finally {
@@ -181,7 +175,7 @@ function Home() {
   }, [crimeStats, appliedFilters.borough]);
 
   /** ----------------------------------------------------
-   * Fetch crime map
+   * Fetch crime map (filtered by selected borough)
    * ---------------------------------------------------- */
   useEffect(() => {
     const controller = new AbortController();
@@ -191,11 +185,17 @@ function Home() {
       setCrimeMapError("");
 
       try {
+        const bounds = BOROUGH_BOUNDS[appliedFilters.borough];
+        if (!bounds) {
+          setCrimeMapData([]);
+          return;
+        }
+
         const params = new URLSearchParams();
-        params.set("min_lat", NYC_BOUNDS.minLat);
-        params.set("max_lat", NYC_BOUNDS.maxLat);
-        params.set("min_lng", NYC_BOUNDS.minLng);
-        params.set("max_lng", NYC_BOUNDS.maxLng);
+        params.set("min_lat", bounds.minLat);
+        params.set("max_lat", bounds.maxLat);
+        params.set("min_lng", bounds.minLng);
+        params.set("max_lng", bounds.maxLng);
 
         if (appliedFilters.startDate)
           params.set("start_date", appliedFilters.startDate);
@@ -227,6 +227,7 @@ function Home() {
     fetchCrimeMap();
     return () => controller.abort();
   }, [
+    appliedFilters.borough,
     appliedFilters.startDate,
     appliedFilters.endDate,
     appliedFilters.crimeType,
@@ -256,13 +257,7 @@ function Home() {
 
     setFormState(reset);
     setAppliedFilters(reset);
-    setVisibleCount(40);
   };
-
-  const handleShowMore = () =>
-    setVisibleCount((prev) => prev + 40);
-
-  const visibleListings = listings.slice(0, visibleCount);
 
   /** ----------------------------------------------------
    * Render
@@ -318,6 +313,7 @@ function Home() {
           isLoadingListingMap={false}
           listingMapError={""}
           listingMapData={listingMapData}
+          selectedBorough={appliedFilters.borough}
         />
 
         <FiltersPanel
@@ -331,16 +327,6 @@ function Home() {
           crimeTypes={CRIME_TYPES}
         />
       </div>
-
-      {/* LISTINGS SECTION */}
-      <ListingsSection
-        appliedBorough={appliedFilters.borough}
-        listings={listings}
-        visibleListings={visibleListings}
-        listingsError={listingsError}
-        isLoadingListings={isLoadingListings}
-        onShowMore={handleShowMore}
-      />
     </div>
   );
 }

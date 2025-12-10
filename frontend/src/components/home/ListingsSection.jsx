@@ -49,7 +49,7 @@ function ListingsSection({
                 {listing.name || `Listing ${listing.id}`}
               </h3>
               <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-700">
-                ${listing.estimated_price ?? listing.price}
+                ${listing.price}
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">
