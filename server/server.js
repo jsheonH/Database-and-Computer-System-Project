@@ -1,16 +1,21 @@
+require('dotenv').config({ path: '.env.local' });
 const express = require('express');
 const cors = require('cors');
 const config = require('./config');
 const routes = require('./routes');
+const { requireAuth } = require('./middleware/auth');
 
 const app = express();
 app.use(cors({
   origin: '*',
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 // Debug routes (intended for development purposes)
 app.get('/debug/express', routes.test_express_connection);
 app.get('/debug/db', routes.test_db_connection);
+
+app.use(requireAuth);
 
 // Listings routes
 app.get('/listings/search', routes.filteredListingSearch);                   // Route 1
