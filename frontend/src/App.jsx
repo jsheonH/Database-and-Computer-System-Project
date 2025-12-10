@@ -8,13 +8,13 @@ import NeighborhoodPricing from './pages/NeighborhoodPricing'
 import NeighborhoodSafetyRanking from './pages/NeighborhoodSafetyRanking'
 import HostProfile from './pages/HostProfile'
 import ListingSafetyScore from './pages/ListingSafetyScore'
-import InvestmentTop from './pages/InvestmentTop'
+import InvestPage from "./pages/InvestPage";
 import Listing from './pages/Listing'
 import Host from './pages/Host'
-import Compare from './pages/Compare'
+import Compare from './pages/CrimeAnalytics'
 import Search from './pages/Search'
-import Analytics from './pages/Analytics'
 import Directory from './pages/Directory'
+import CitywideAnalyticsDashboard from "./pages/CrimeAnalytics";
 
 function App() {
   return (
@@ -29,12 +29,12 @@ function App() {
       <Route path="/neighborhoods/safety-ranking" element={<NeighborhoodSafetyRanking />} />
       <Route path="/hosts/profile" element={<HostProfile />} />
       <Route path="/listings/safety-score" element={<ListingSafetyScore />} />
-      <Route path="/investment/top" element={<InvestmentTop />} />
+      <Route path="/invest" element={<InvestPage />} />
       <Route path="/listing/:id" element={<Listing />} />
       <Route path="/host/:id" element={<Host />} />
       <Route path="/compare" element={<Compare />} />
       <Route path="/search" element={<Search />} />
-      <Route path="/analytics" element={<Analytics />} />
+      <Route path="/crime-analytics" element={<CitywideAnalyticsDashboard />} />
     </Routes>
   )
 }

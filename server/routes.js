@@ -192,7 +192,8 @@ const neighborhoodSafetyRanking = async function (req, res) {
       res.status(200).json(results);
     }
   });
-}
+};
+
 
 // Route 6: GET /hosts/:host_id/profile
 const hostProfile = async function (req, res) {
@@ -348,7 +349,7 @@ const getCrimesForMap = async function (req, res) {
   );
 
   connection.query(query, (err, results) => {
-    if (err) {
+    if (err) {1
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {

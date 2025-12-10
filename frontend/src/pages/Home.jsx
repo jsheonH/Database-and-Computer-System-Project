@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+
 import MapPanel from "../components/home/MapPanel";
 import FiltersPanel from "../components/home/FiltersPanel";
 import ListingsSection from "../components/home/ListingsSection";
+
 import {
   API_BASE,
   NYC_BOUNDS,
@@ -11,6 +14,30 @@ import {
 } from "../constants";
 
 function Home() {
+  /** ----------------------------------------------------
+   * Navigator cards (3 big buttons)
+   * ---------------------------------------------------- */
+  const navCards = [
+    {
+      title: "Host Profile",
+      link: "/hosts/profile",
+      color: "bg-indigo-100 hover:bg-indigo-200",
+    },
+    {
+      title: "Crime Analytics",
+      link: "/crime-analytics",
+      color: "bg-indigo-100 hover:bg-indigo-200",
+    },
+    {
+      title: "Investment Insights",
+      link: "/invest",
+      color: "bg-indigo-100 hover:bg-indigo-200",
+    },
+  ];
+
+  /** ----------------------------------------------------
+   * Filters + State
+   * ---------------------------------------------------- */
   const [formState, setFormState] = useState({
     borough: BOROUGH_OPTIONS[0].value,
     priceLower: "",
@@ -24,6 +51,7 @@ function Home() {
   });
 
   const [appliedFilters, setAppliedFilters] = useState(formState);
+
   const [listings, setListings] = useState([]);
   const [listingsError, setListingsError] = useState("");
   const [isLoadingListings, setIsLoadingListings] = useState(false);
@@ -37,14 +65,12 @@ function Home() {
   const [crimeMapError, setCrimeMapError] = useState("");
   const [isLoadingCrimeMap, setIsLoadingCrimeMap] = useState(false);
 
-  // ❗ listingMapData 這個改成直接從 listings 傳到 MapPanel，不再 API fetch
   const listingMapData = listings;
-
   const isLoadingAnyData =
     isLoadingListings || isLoadingCrimeStats || isLoadingCrimeMap;
 
   /** ----------------------------------------------------
-   * Fetch listings (唯一控制 listings + map markers 的來源)
+   * Fetch listings
    * ---------------------------------------------------- */
   useEffect(() => {
     const controller = new AbortController();
@@ -94,7 +120,7 @@ function Home() {
   }, [appliedFilters]);
 
   /** ----------------------------------------------------
-   * Fetch crime stats
+   * Fetch borough crime stats
    * ---------------------------------------------------- */
   useEffect(() => {
     const controller = new AbortController();
@@ -135,7 +161,7 @@ function Home() {
   }, [appliedFilters.startDate, appliedFilters.endDate]);
 
   /** ----------------------------------------------------
-   * Crime summary (borough level display)
+   * Process crime snapshot for map
    * ---------------------------------------------------- */
   const crimeSnapshot = useMemo(() => {
     const rows = crimeStats.filter(
@@ -155,7 +181,7 @@ function Home() {
   }, [crimeStats, appliedFilters.borough]);
 
   /** ----------------------------------------------------
-   * Crime heatmap data
+   * Fetch crime map
    * ---------------------------------------------------- */
   useEffect(() => {
     const controller = new AbortController();
@@ -213,9 +239,7 @@ function Home() {
     setFormState((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleApply = () => {
-    setAppliedFilters(formState);
-  };
+  const handleApply = () => setAppliedFilters(formState);
 
   const handleReset = () => {
     const reset = {
@@ -235,9 +259,8 @@ function Home() {
     setVisibleCount(40);
   };
 
-  const handleShowMore = () => {
+  const handleShowMore = () =>
     setVisibleCount((prev) => prev + 40);
-  };
 
   const visibleListings = listings.slice(0, visibleCount);
 
@@ -245,7 +268,31 @@ function Home() {
    * Render
    * ---------------------------------------------------- */
   return (
-    <div className="flex w-full max-w-[1400px] flex-col gap-5 px-6 pb-12 pt-8 text-slate-900">
+    <div className="flex w-full max-w-[1400px] flex-col gap-8 px-6 pb-16 pt-8 text-slate-900">
+
+      {/* ----------------------------------------------------
+          NAVIGATOR SECTION
+      ----------------------------------------------------- */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {navCards.map((c, idx) => (
+          <Link
+            key={idx}
+            to={c.link}
+            className={`
+              ${c.color}
+              rounded-xl px-4 py-2 border shadow-sm transition-all 
+              flex items-center justify-center   /* ✨加入這行 */
+            `}
+          >
+            <h2 className="text-lg font-semibold text-slate-800 text-center">
+              {c.title}
+            </h2>
+          </Link>
+        ))}
+      </div>
+
+
+      {/* HEADER */}
       <header className="flex flex-col gap-1">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
           NYC Airbnb Safety Explorer
@@ -258,6 +305,7 @@ function Home() {
         </p>
       </header>
 
+      {/* MAP + FILTERS */}
       <div className="grid w-full grid-cols-[2fr_1fr] items-start gap-4 lg:grid-cols-1">
         <MapPanel
           isLoadingListings={isLoadingListings}
@@ -269,7 +317,7 @@ function Home() {
           crimeMapData={crimeMapData}
           isLoadingListingMap={false}
           listingMapError={""}
-          listingMapData={listingMapData} // ⭐ listings 當作 map markers
+          listingMapData={listingMapData}
         />
 
         <FiltersPanel
@@ -284,6 +332,7 @@ function Home() {
         />
       </div>
 
+      {/* LISTINGS SECTION */}
       <ListingsSection
         appliedBorough={appliedFilters.borough}
         listings={listings}

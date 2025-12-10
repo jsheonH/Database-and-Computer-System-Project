@@ -82,38 +82,30 @@ const crimeIncidentSearch_query = (
 }
 
 // Route 3: GET /boroughs/crime-stats
-const boroughCrimeStats_query = (
-    start_date,
-    end_date
-) => {
-    return `
+const boroughCrimeStats_query = (start_date, end_date) => {
+  return `
     SELECT
-    b.name AS borough,
-    o.category AS offense_category,
+      b.name AS borough,
 
-    COUNT(ci.id) AS total_crimes,
+      COUNT(ci.id) AS total_crimes,
 
-    SUM(o.level = 'FELONY') AS felony_count,
-    SUM(o.level = 'MISDEMEANOR') AS misdemeanor_count,
-    SUM(o.level = 'VIOLATION') AS violation_count
+      SUM(o.level = 'FELONY') AS felony_count,
+      SUM(o.level = 'MISDEMEANOR') AS misdemeanor_count,
+      SUM(o.level = 'VIOLATION') AS violation_count
 
     FROM crime_incidents ci
     JOIN neighborhoods n ON ci.neighborhood_id = n.id
     JOIN boroughs b ON n.borough_id = b.id
     JOIN offenses o ON ci.offense_id = o.id
 
-    WHERE ci.complaint_date >= ${start_date} AND ci.complaint_date <= ${end_date}
+    WHERE ci.complaint_date >= ${start_date}
+      AND ci.complaint_date <= ${end_date}
 
-    GROUP BY
-    b.name,
-    o.category
+    GROUP BY b.name
 
-    ORDER BY
-    total_crimes DESC,
-    b.name,
-    o.category;
-    `;
-}
+    ORDER BY total_crimes DESC;
+  `;
+};
 
 // Route 4: GET /neighborhoods/pricing
 const neighborhoodPricing_query = () => {
