@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Navbar from "../components/Navbar";
 
 const boroughMap = {
   Manhattan: 1,
@@ -131,7 +132,8 @@ export default function CitywideAnalyticsDashboard() {
   const safeTrend = Array.isArray(trendData) ? trendData : [];
 
   return (
-    <div className="w-full max-w-[1200px] mx-auto px-6 py-10 text-slate-900">
+    <div className="w-full max-w-[1200px] mx-auto px-6 py-10 text-slate-900 flex flex-col gap-6">
+      <Navbar />
       <header className="mb-8">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
           Crime Analytics
