@@ -499,57 +499,11 @@ export default function ComparePage() {
               );
             })}
           </section>
-
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_6px_20px_rgba(15,23,42,0.06)] flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">Safety vs pricing</h3>
-                <p className="text-sm text-slate-600">
-                  Higher safety scores (x-axis) vs average price (y-axis proxy).
-                </p>
-              </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                Based on current selections
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-              {safetyVsPrice.map((item) => {
-                const base = selectedPricing(item.id);
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
-                  >
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-slate-800">
-                        {base?.neighborhood_name || item.id}
-                      </span>
-                      <span className="text-xs text-slate-600">{base?.borough_name}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="rounded-full bg-emerald-100 px-2 py-1 font-semibold text-emerald-700">
-                        Safety {formatNumber(item.safety, { minimumFractionDigits: 1 })}
-                      </span>
-                      <span className="rounded-full bg-indigo-100 px-2 py-1 font-semibold text-indigo-700">
-                        {formatCurrency(item.price)}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-              {!safetyVsPrice.length && (
-                <p className="text-sm text-slate-600">
-                  Add neighborhoods to see safety vs pricing insights.
-                </p>
-              )}
-            </div>
-          </section>
-
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_6px_20px_rgba(15,23,42,0.06)]">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-semibold text-slate-900">
-                  Borough context (/boroughs/crime-stats)
+                  Borough context
                 </h3>
                 <p className="text-sm text-slate-600">
                   Compare borough-level totals to see where selections sit.
