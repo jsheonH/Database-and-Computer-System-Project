@@ -7,7 +7,6 @@ import CrimesSearch from './pages/CrimesSearch'
 import BoroughCrimeStats from './pages/BoroughCrimeStats'
 import NeighborhoodPricing from './pages/NeighborhoodPricing'
 import NeighborhoodSafetyRanking from './pages/NeighborhoodSafetyRanking'
-import HostProfile from './pages/HostProfile'
 import ListingSafetyScore from './pages/ListingSafetyScore'
 import InvestPage from "./pages/InvestPage";
 import Listing from './pages/Listing'
@@ -29,7 +28,6 @@ function App() {
       <Route path="/boroughs/crime-stats" element={<BoroughCrimeStats />} />
       <Route path="/neighborhoods/pricing" element={<NeighborhoodPricing />} />
       <Route path="/neighborhoods/safety-ranking" element={<NeighborhoodSafetyRanking />} />
-      <Route path="/hosts/profile" element={<HostProfile />} />
       <Route path="/listings/safety-score" element={<ListingSafetyScore />} />
       <Route path="/invest" element={<InvestPage />} />
       <Route path="/listing/:id" element={<Listing />} />
