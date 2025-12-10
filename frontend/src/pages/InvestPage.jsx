@@ -87,33 +87,41 @@ export default function InvestPage() {
 
   function ListingCard({ item }) {
     return (
-      <div className="rounded-xl p-5 bg-white shadow-sm border">
-        <h3 className="text-lg font-semibold text-slate-800 mb-1">
-          {item.listing_name}
-        </h3>
+      <article className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-4 transition hover:shadow-md">
+        {/* Header: Name + price */}
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="m-0 text-base font-semibold text-slate-900 line-clamp-2">
+            {item.listing_name}
+          </h3>
+          <span className="shrink-0 rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-700">
+            ${item.price ?? "—"}
+          </span>
+        </div>
 
         <p className="text-sm text-slate-600">
-          Neighborhood: <b>{item.neighborhood_name}</b> — {item.borough_name}
+          {item.borough_name} · {item.neighborhood_name}
         </p>
 
-        <p className="text-sm mt-1">
-          Price: <b>${item.price}</b>
-        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
+          <span><span className="font-semibold">Rating: </span> {item.rating ?? "—"} ⭐</span>
+          <span>·</span>
+          <span>{item.number_of_reviews ?? 0} reviews</span>
+        </div>
 
-        <p className="text-sm mt-1">
-          Rating: <b>{item.rating}</b> ⭐ ({item.number_of_reviews} reviews)
-        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
+          <span><span className="font-semibold">Availability: </span> {item.availability_365 ?? "—"} days</span>
+          <span>·</span>
+          <span><span className="font-semibold">Neighborhood avg: </span> ${Number(item.neighborhood_avg_price).toFixed(2) ?? "—"}</span>
+        </div>
 
-        <p className="text-xs text-slate-600 mt-2 leading-5">
-          Availability (365): {item.availability_365} <br />
-          Neighborhood Avg Price: ${item.neighborhood_avg_price} <br />
-          Crime Score (Weighted): {item.neighborhood_weighted_crimes}
-        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
+          <span><span className="font-semibold">Weighted Crime Score: </span> {item.neighborhood_weighted_crimes ?? "—"}</span>
+        </div>
 
-        <p className="mt-3 font-bold text-green-700">
+        <p className="mt-2 font-bold text-emerald-600">
           Value Score: {safeFixed(item.value_score, 2)}
         </p>
-      </div>
+      </article>
     );
   }
 
@@ -149,10 +157,17 @@ export default function InvestPage() {
       </div>
 
       {/* ---------------- SECTION 1 ---------------- */}
-      <section className="mb-12">
-        <h2 className="text-xl font-bold mb-4 text-slate-800">
-          Top Investment Neighborhoods
-        </h2>
+      <section className="mb-12 rounded-xl border border-slate-200 bg-white p-6 shadow-[0_6px_20px_rgba(15,23,42,0.08)]">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+              Neighborhoods
+            </p>
+            <h2 className="text-xl font-bold text-slate-900">
+              Top Investment Neighborhoods
+            </h2>
+          </div>
+        </div>
 
         {loadingInvest ? (
           <p className="text-slate-600">Loading investment rankings...</p>
@@ -166,10 +181,17 @@ export default function InvestPage() {
       </section>
 
       {/* ---------------- SECTION 2 ---------------- */}
-      <section>
-        <h2 className="text-xl font-bold mb-4 text-slate-800">
-          Best Value Listings
-        </h2>
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_6px_20px_rgba(15,23,42,0.08)]">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+              Listings
+            </p>
+            <h2 className="text-xl font-bold text-slate-900">
+              Best Value Listings
+            </h2>
+          </div>
+        </div>
 
         {loadingListings ? (
           <p className="text-slate-600">Loading listings...</p>
@@ -185,7 +207,7 @@ export default function InvestPage() {
               <div className="flex justify-center mt-6">
                 <button
                   onClick={handleSeeMore}
-                  className="px-5 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700"
+                  className="rounded-xl border border-indigo-600 bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
                 >
                   See More
                 </button>
