@@ -20,6 +20,7 @@ const filteredListingSearch_query = (
         l.bedrooms,
         l.beds,
         l.availability_365,
+        l.neighborhood_id,
         n.name AS neighborhood_name,
         b.name AS borough_name,
         l.latitude,
@@ -865,8 +866,47 @@ const getNeighborhoods_query = () => {
 }
 
 // Route 13: GET /listings/:listing_id
-const getListingDetails_query = () => {
+const getListingDetails_query = (listing_id) => {
     return `
+    SELECT 
+        l.id,
+        l.name,
+        l.description,
+        l.estimated_price AS price,
+        l.room_type,
+        l.accommodates,
+        l.bedrooms,
+        l.beds,
+        l.bathrooms,
+        l.amenities,
+        l.availability_365,
+        l.latitude,
+        l.longitude,
+        l.neighborhood_id,
+        n.name AS neighborhood_name,
+        b.id AS borough_id,
+        b.name AS borough_name,
+        lrs.rating,
+        lrs.number_of_reviews,
+        lrs.review_scores_rating,
+        lrs.review_scores_accuracy,
+        lrs.review_scores_cleanliness,
+        lrs.review_scores_checkin,
+        lrs.review_scores_communication,
+        lrs.review_scores_location,
+        lrs.review_scores_value,
+        h.id AS host_id,
+        h.name AS host_name,
+        h.is_superhost,
+        h.picture_url AS host_picture_url,
+        h.about AS host_about,
+        h.acceptance_rate AS host_acceptance_rate
+    FROM listings l
+    JOIN neighborhoods n ON l.neighborhood_id = n.id
+    JOIN boroughs b ON n.borough_id = b.id
+    LEFT JOIN listing_review_summary lrs ON l.id = lrs.listing_id
+    LEFT JOIN hosts h ON l.host_id = h.id
+    WHERE l.id = ${listing_id};
     `;
 }
 

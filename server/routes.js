@@ -322,7 +322,25 @@ const getNeighborhoods = async function (req, res) {
 
 // Route 13: GET /listings/:listing_id
 const getListingDetails = async function (req, res) {
-  res.status(501).json({ error: 'Not implemented yet' });
+  const { listing_id } = req.params;
+
+  if (!listing_id) {
+    res.status(400).json({ error: 'listing_id parameter is required' });
+    return;
+  }
+
+  const query = queries.getListingDetails_query(listing_id);
+
+  connection.query(query, (err, results) => {
+    if (err) {
+      console.log(err);
+      res.status(500).json({ error: 'Database query failed' });
+    } else if (results.length === 0) {
+      res.status(404).json({ error: 'Listing not found' });
+    } else {
+      res.status(200).json(results[0]);
+    }
+  });
 }
 
 // Route 14: GET /crimes/map
