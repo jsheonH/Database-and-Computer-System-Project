@@ -21,6 +21,7 @@ app.use(requireAuth);
 app.get('/listings/search', routes.filteredListingSearch);                   // Route 1
 app.get('/listings/safety-score', routes.listingSafetyScore);                // Route 7
 app.get('/listings/best-value', routes.bestValueListings);                   // Route 10
+app.get('/listings/exceptional-efficiency', routes.exceptionalEfficiencyListings); // Route 11
 app.get('/listings/map', routes.getListingsForMap);                          // Route 15
 app.get('/listings/:listing_id', routes.getListingDetails);                  // Route 13
 

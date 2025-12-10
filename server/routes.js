@@ -308,7 +308,21 @@ const bestValueListings = async function (req, res) {
   });
 }
 
-// TODO implement queries for routes 11-16
+// Route 11: GET /listings/exceptional-efficiency
+const exceptionalEfficiencyListings = async function (req, res) {
+  const query = queries.exceptionalEfficiencyListings_query();
+
+  connection.query(query, (err, results) => {
+    if (err) {
+      console.log(err);
+      res.status(500).json({ error: 'Database query failed' });
+    } else {
+      res.status(200).json(results);
+    }
+  });
+}
+
+// TODO implement queries for routes 12-16
 
 // Route 11: GET /boroughs
 const getBoroughs = async function (req, res) {
@@ -429,6 +443,7 @@ module.exports = {
   investmentOpportunityRanking,
   neighborhoodComparison,
   bestValueListings,
+  exceptionalEfficiencyListings,
   getBoroughs,
   getNeighborhoods,
   getListingDetails,

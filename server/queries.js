@@ -230,105 +230,96 @@ const listingSafetyScore_query = (
     radius_miles,
 ) => {
     // Convert radius_miles to degree offsets
-    // Rough ~1 degree constants from google about NYC
+    // ~1 degree latitude = 69 miles, ~1 degree longitude = 52.3 miles (NYC)
     const latitude_offset = radius_miles / 69;
     const longitude_offset = radius_miles / 52.3;
 
     return `
-    WITH neighborhood_crime_stats AS
-        (SELECT ci.neighborhood_id,
-                COUNT(*) AS neighborhood_total_crimes,
-                (
-                    COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END) * 3 +
-                    COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END) * 2 +
-                    COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END) * 1
-                    )    AS neighborhood_weighted_crime
-         FROM crime_incidents ci
-                  JOIN offenses o
-                       ON ci.offense_id = o.id
-         WHERE ci.neighborhood_id = ${neighborhood_id}
-         GROUP BY ci.neighborhood_id)
-SELECT x.listing_id,
-      x.listing_name,
-      x.estimated_price,
-      x.availability_365,
-      x.latitude,
-      x.longitude,
-      x.neighborhood_name,
-      x.borough_name,
-      x.rating,
-      x.number_of_reviews,
-      x.crimes_within_box,
-      x.felony_count,
-      x.misdemeanor_count,
-      x.violation_count,
-      x.listing_weighted_crime,
-      x.neighborhood_total_crimes,
-      x.neighborhood_weighted_crime,
-      ROUND(
-              CASE
-                  WHEN x.neighborhood_weighted_crime IS NULL
-                      OR x.neighborhood_weighted_crime = 0
-                      THEN 100
-                  ELSE
-                      (1 - x.listing_weighted_crime /
-                           x.neighborhood_weighted_crime) * 100
-                  END,
-              2
-      ) AS safety_score_0_100
-FROM (SELECT l.id         AS listing_id,
-            l.name       AS listing_name,
-            l.estimated_price,
-            l.availability_365,
-            l.latitude,
-            l.longitude,
-            n.name       AS neighborhood_name,
-            b.name       AS borough_name,
-            lrs.rating,
-            lrs.number_of_reviews,
-            COUNT(ci.id) AS crimes_within_box,
-            COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END)
-                         AS felony_count,
-            COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END)
-                         AS misdemeanor_count,
-            COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END)
-                         AS violation_count,
-            (
-                COUNT(CASE WHEN o.level = 'FELONY' THEN 1 END) * 3 +
-                COUNT(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 END) * 2 +
-                COUNT(CASE WHEN o.level = 'VIOLATION' THEN 1 END) * 1
-                )        AS listing_weighted_crime,
-            ncs.neighborhood_total_crimes,
-            ncs.neighborhood_weighted_crime
-     FROM listings l
-              JOIN neighborhoods n
-                   ON l.neighborhood_id = n.id
-              JOIN boroughs b
-                   ON n.borough_id = b.id
-              LEFT JOIN listing_review_summary lrs
-                        ON l.id = lrs.listing_id
-              LEFT JOIN neighborhood_crime_stats ncs
-                        ON l.neighborhood_id = ncs.neighborhood_id
-              LEFT JOIN crime_incidents ci
-                        ON ci.latitude >= l.latitude - ${latitude_offset}
-                            AND ci.latitude <= l.latitude + ${latitude_offset}
-                            AND ci.longitude >= l.longitude - ${longitude_offset}
-                            AND ci.longitude <= l.longitude + ${longitude_offset}
-              LEFT JOIN offenses o
-                        ON ci.offense_id = o.id
-     WHERE l.neighborhood_id = ${neighborhood_id}
-     GROUP BY l.id,
-              l.name,
-              l.estimated_price,
-              l.availability_365,
-              l.latitude,
-              l.longitude,
-              n.name,
-              b.name,
-              lrs.rating,
-              lrs.number_of_reviews,
-              ncs.neighborhood_total_crimes,
-              ncs.neighborhood_weighted_crime) x
+WITH listing_base AS (
+   SELECT
+       l.id                        AS listing_id,
+       l.name                      AS listing_name,
+       l.estimated_price,
+       l.availability_365,
+       l.latitude,
+       l.longitude,
+       n.name                      AS neighborhood_name,
+       b.name                      AS borough_name,
+       lrs.rating,
+       lrs.number_of_reviews,
+       ncs.total_crimes            AS neighborhood_total_crimes,
+       ncs.weighted_crime_score    AS neighborhood_weighted_crime
+   FROM listings l
+   JOIN neighborhoods n
+       ON l.neighborhood_id = n.id
+   JOIN boroughs b
+       ON n.borough_id = b.id
+   LEFT JOIN listing_review_summary lrs
+       ON l.id = lrs.listing_id
+   LEFT JOIN mv_neighborhood_crime_stats ncs
+       ON l.neighborhood_id = ncs.neighborhood_id
+   WHERE l.neighborhood_id = ${neighborhood_id}
+),
+
+listing_crime_agg AS (
+   SELECT
+       lb.listing_id,
+       COUNT(ci.id)                                                AS crimes_within_box,
+       SUM(CASE WHEN o.level = 'FELONY'      THEN 1 ELSE 0 END)    AS felony_count,
+       SUM(CASE WHEN o.level = 'MISDEMEANOR' THEN 1 ELSE 0 END)    AS misdemeanor_count,
+       SUM(CASE WHEN o.level = 'VIOLATION'   THEN 1 ELSE 0 END)    AS violation_count
+   FROM listing_base lb
+   LEFT JOIN crime_incidents ci
+       ON ci.latitude  BETWEEN lb.latitude  - ${latitude_offset}
+                         AND lb.latitude    + ${latitude_offset}
+      AND ci.longitude BETWEEN lb.longitude - ${longitude_offset}
+                         AND lb.longitude   + ${longitude_offset}
+   LEFT JOIN offenses o
+       ON ci.offense_id = o.id
+   GROUP BY
+       lb.listing_id
+)
+
+SELECT
+   lb.listing_id,
+   lb.listing_name,
+   lb.estimated_price,
+   lb.availability_365,
+   lb.latitude,
+   lb.longitude,
+   lb.neighborhood_name,
+   lb.borough_name,
+   lb.rating,
+   lb.number_of_reviews,
+   COALESCE(lca.crimes_within_box, 0)                             AS crimes_within_box,
+   COALESCE(lca.felony_count, 0)                                  AS felony_count,
+   COALESCE(lca.misdemeanor_count, 0)                             AS misdemeanor_count,
+   COALESCE(lca.violation_count, 0)                               AS violation_count,
+   (COALESCE(lca.felony_count, 0)      * 3 +
+    COALESCE(lca.misdemeanor_count, 0) * 2 +
+    COALESCE(lca.violation_count, 0)   * 1)                        AS listing_weighted_crime,
+
+   lb.neighborhood_total_crimes,
+   lb.neighborhood_weighted_crime,
+
+   ROUND(
+       CASE
+           WHEN lb.neighborhood_weighted_crime IS NULL
+                OR lb.neighborhood_weighted_crime = 0
+           THEN 100
+           ELSE
+               (1 - (
+                   (COALESCE(lca.felony_count, 0)      * 3 +
+                    COALESCE(lca.misdemeanor_count, 0) * 2 +
+                    COALESCE(lca.violation_count, 0)   * 1
+                   ) / lb.neighborhood_weighted_crime
+               )) * 100
+       END,
+       2
+   ) AS safety_score_0_100
+FROM listing_base lb
+LEFT JOIN listing_crime_agg lca
+   ON lb.listing_id = lca.listing_id
 ORDER BY safety_score_0_100 DESC;
     `;
 }
@@ -587,7 +578,8 @@ per_listing_crime_exposure AS (
            (
                SELECT COUNT(*)
                FROM crime_incidents ci
-               WHERE ci.latitude  BETWEEN l.latitude  - 0.015 AND l.latitude  + 0.015
+               WHERE ci.neighborhood_id = l.neighborhood_id
+                 AND ci.latitude  BETWEEN l.latitude  - 0.015 AND l.latitude  + 0.015
                  AND ci.longitude BETWEEN l.longitude - 0.020 AND l.longitude + 0.020
                  AND ci.complaint_date >= ${start_date}
                  AND ci.complaint_date <= ${end_date}
@@ -851,9 +843,59 @@ LIMIT ${limit};
 }
 
 
-// TODO: Implement routes 11-16
+// Route 11: GET /listings/exceptional-efficiency
+// Finds listings with exceptionally low price-per-person
+// A listing qualifies if its price-per-person is lower than the cheapest
+// available listing in any smaller accommodation tier, or if no smaller tier exists.
+const exceptionalEfficiencyListings_query = () => {
+    return `
+WITH GlobalMinRatios AS (
+    SELECT
+        l.accommodates,
+        MIN(l.estimated_price / NULLIF(l.accommodates, 0)) AS min_ppp_in_tier
+    FROM listings l
+    WHERE
+        l.estimated_price IS NOT NULL
+        AND l.accommodates > 0
+    GROUP BY
+        l.accommodates
+),
 
-// Route 11: GET /boroughs
+TierFloors AS (
+    SELECT
+        CurrentTier.accommodates,
+        MIN(SmallerTier.min_ppp_in_tier) AS absolute_floor_ratio
+    FROM GlobalMinRatios CurrentTier
+    LEFT JOIN GlobalMinRatios SmallerTier
+        ON SmallerTier.accommodates < CurrentTier.accommodates
+    GROUP BY
+        CurrentTier.accommodates
+)
+
+SELECT
+    l.id,
+    l.name,
+    l.estimated_price,
+    l.accommodates,
+    ROUND(l.estimated_price / NULLIF(l.accommodates, 0), 2) AS price_per_person
+FROM listings l
+JOIN TierFloors tf
+    ON l.accommodates = tf.accommodates
+WHERE
+    l.estimated_price IS NOT NULL
+    AND l.accommodates > 0
+    AND (
+        tf.absolute_floor_ratio IS NULL
+        OR (l.estimated_price / NULLIF(l.accommodates, 0)) < tf.absolute_floor_ratio
+    )
+ORDER BY
+    price_per_person;
+    `;
+}
+
+// TODO: Implement routes 12-16
+
+// Route 12: GET /boroughs
 const getBoroughs_query = () => {
     return `
     `;
@@ -995,6 +1037,7 @@ module.exports = {
     investmentOpportunityRanking_query,
     neighborhoodComparison_query,
     bestValueListings_query,
+    exceptionalEfficiencyListings_query,
     getBoroughs_query,
     getNeighborhoods_query,
     getListingDetails_query,
