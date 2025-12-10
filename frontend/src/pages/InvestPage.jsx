@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import Navbar from "../components/Navbar";
+import { API_BASE } from "../constants";
 
 export default function InvestPage() {
   // ------------------ State ------------------
@@ -11,7 +13,7 @@ export default function InvestPage() {
 
   // ------------------ Load Investment Rankings ------------------
   useEffect(() => {
-    fetch("http://localhost:8080/investment/top?limit=20&min_listings=5")
+    fetch(`${API_BASE}/investment/top?limit=20&min_listings=5`)
       .then((res) => res.json())
       .then((data) => {
         setInvestmentRank(Array.isArray(data) ? data : []);
@@ -23,7 +25,7 @@ export default function InvestPage() {
   // ------------------ Load Best Value Listings ------------------
   useEffect(() => {
     fetch(
-      "http://localhost:8080/listings/best-value?min_availability=10&min_rating=4&limit=100"
+      `${API_BASE}/listings/best-value?min_availability=10&min_rating=4&limit=100`
     )
       .then((res) => res.json())
       .then((data) => {
@@ -49,28 +51,37 @@ export default function InvestPage() {
 
   function InvestCard({ item, index }) {
     return (
-      <div className="rounded-xl p-5 bg-white shadow-sm border">
-        <h3 className="text-lg font-semibold text-slate-800 mb-1">
-          {index + 1}. {item.neighborhood_name}
-        </h3>
+      <article className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-4 transition hover:shadow-md">
+        {/* Header: Neighborhood + rank */}
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="m-0 text-base font-semibold text-slate-900 line-clamp-2">
+            {index + 1}. {item.neighborhood_name}
+          </h3>
+          <span className="shrink-0 rounded-full bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-700">
+            Investment Score: {safeFixed(item.investment_score, 2)}
+          </span>
+        </div>
 
-        <p className="text-sm text-slate-600">
-          Borough: <b>{item.borough_name}</b>
-        </p>
+        {/* Borough */}
+        <div>
+          <p className="text-sm text-slate-600">
+            <span className="font-semibold">Borough:</span> {item.borough_name}
+          </p>
+        </div>
 
-        <p className="text-sm mt-1">
-          Investment Score:{" "}
-          <b className="text-green-600">
-            {safeFixed(item.investment_score, 3)}
-          </b>
-        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
+          <span> <span className="font-semibold">Weighted Crime Score: </span> {item.weighted_crime_score ?? "—"}</span>
+        </div>
 
-        <p className="text-xs text-slate-600 mt-2 leading-5">
-          Weighted Crimes: {item.weighted_crime_score ?? "-"} <br />
-          Avg Price: ${item.avg_listing_price ?? "-"} <br />
-          Total Listings: {item.total_listings ?? "-"}
-        </p>
-      </div>
+        {/* Stats */}
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
+          <span><span className="font-semibold">Listings: </span> {item.total_listings ?? "—"}</span>
+          <span>·</span>
+          <span><span className="font-semibold">Avg price: </span> ${Number(item.avg_listing_price).toFixed(2) ?? "—"}</span>
+        </div>
+
+        
+      </article>
     );
   }
 
@@ -109,14 +120,33 @@ export default function InvestPage() {
   // ------------------ RETURN UI ------------------
 
   return (
-    <div className="w-full max-w-[1100px] mx-auto px-6 py-10 text-slate-900">
+    <div className="flex w-full max-w-[1100px] flex-col gap-8 px-6 pb-16 pt-8 mx-auto text-slate-900">
+      <Navbar />
+
       {/* ---------------- HEADER ---------------- */}
-      <header className="mb-10">
-        <h1 className="text-3xl font-bold text-slate-900">Investment Insights</h1>
+      <header className="flex flex-col gap-1">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+          Investment Insights
+        </p>
+        <h1 className="text-3xl font-bold leading-tight text-slate-900">
+          Find high-potential neighborhoods and listings
+        </h1>
         <p className="text-slate-600">
-          Explore the best neighborhoods and listings optimized for investment.
+          Explore neighborhoods ranked for investment and listings with strong value scores.
         </p>
       </header>
+
+      {/* Definitions */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_6px_20px_rgba(15,23,42,0.06)] text-sm text-slate-700">
+        <p className="m-0">
+          <span className="font-semibold text-slate-900">Investment Score:</span>{" "}
+          Composite of crime safety, pricing, availability, and ratings to highlight neighborhoods that balance risk and return.
+        </p>
+        <p className="m-0 mt-2">
+          <span className="font-semibold text-slate-900">Weighted Crime Score:</span>{" "}
+          Crime incidents weighted by severity (felony &gt; misdemeanor &gt; violation) within the neighborhood.
+        </p>
+      </div>
 
       {/* ---------------- SECTION 1 ---------------- */}
       <section className="mb-12">
