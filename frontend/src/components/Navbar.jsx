@@ -9,7 +9,6 @@ const NAV_ITEMS = [
   { label: "Invest", to: "/invest" },
   { label: "Compare", to: "/compare" },
   { label: "Crime Analytics", to: "/crime-analytics" },
-  { label: "Directory", to: "/directory" },
 ];
 
 function Navbar() {
