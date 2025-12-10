@@ -131,6 +131,23 @@ function MapPanel({
             <p style="margin:0;color:#374151;font-size:13px;">
               ${l.room_type || "ENTIRE"} · ${l.accommodates ?? "?"} guests
             </p>
+
+            <a
+              href="/listing/${l.id}"
+              style="
+                display:inline-block;
+                margin-top:8px;
+                padding:8px 10px;
+                background:#4f46e5;
+                color:white;
+                font-weight:600;
+                font-size:13px;
+                border-radius:10px;
+                text-decoration:none;
+              "
+            >
+              View listing →
+            </a>
           </div>
         `;
 

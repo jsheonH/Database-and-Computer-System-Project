@@ -76,9 +76,24 @@ function ListingsMapPanel({ listings, isLoading }) {
             <p style="margin:0 0 6px;color:#4f46e5;font-weight:700;font-size:15px;">
               $${listing.price ?? listing.estimated_price ?? "-"}
             </p>
-            <p style="margin:0;color:#374151;font-size:13px;">
+            <p style="margin:0 0 10px;color:#374151;font-size:13px;">
               ${listing.room_type || "ENTIRE"} · ${listing.accommodates ?? "?"} guests
             </p>
+            <a
+              href="/listing/${listing.id}"
+              style="
+                display:inline-block;
+                padding:8px 10px;
+                background:#4f46e5;
+                color:white;
+                font-weight:600;
+                font-size:13px;
+                border-radius:10px;
+                text-decoration:none;
+              "
+            >
+              View listing →
+            </a>
           </div>
         `;
 
