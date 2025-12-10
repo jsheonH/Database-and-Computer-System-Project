@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import './App.css'
 import Home from './pages/Home'
+import Listings from './pages/Listings'
 import ListingsSearch from './pages/ListingsSearch'
 import CrimesSearch from './pages/CrimesSearch'
 import BoroughCrimeStats from './pages/BoroughCrimeStats'
@@ -22,6 +23,7 @@ function App() {
       <Route path="/" element={<Directory />} />
       <Route path="/directory" element={<Directory />} />
       <Route path="/home" element={<Home />} />
+      <Route path="/listings" element={<Listings />} />
       <Route path="/listings/search" element={<ListingsSearch />} />
       <Route path="/crimes/search" element={<CrimesSearch />} />
       <Route path="/boroughs/crime-stats" element={<BoroughCrimeStats />} />

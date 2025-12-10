@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 
 import MapPanel from "../components/home/MapPanel";
 import FiltersPanel from "../components/home/FiltersPanel";
+import Navbar from "../components/Navbar";
 
 import {
   API_BASE,
@@ -13,27 +13,6 @@ import {
 } from "../constants";
 
 function Home() {
-  /** ----------------------------------------------------
-   * Navigator cards (3 big buttons)
-   * ---------------------------------------------------- */
-  const navCards = [
-    {
-      title: "Host Profile",
-      link: "/hosts/profile",
-      color: "bg-indigo-100 hover:bg-indigo-200",
-    },
-    {
-      title: "Crime Analytics",
-      link: "/crime-analytics",
-      color: "bg-indigo-100 hover:bg-indigo-200",
-    },
-    {
-      title: "Investment Insights",
-      link: "/invest",
-      color: "bg-indigo-100 hover:bg-indigo-200",
-    },
-  ];
-
   /** ----------------------------------------------------
    * Filters + State
    * ---------------------------------------------------- */
@@ -265,26 +244,7 @@ function Home() {
   return (
     <div className="flex w-full max-w-[1400px] flex-col gap-8 px-6 pb-16 pt-8 text-slate-900">
 
-      {/* ----------------------------------------------------
-          NAVIGATOR SECTION
-      ----------------------------------------------------- */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {navCards.map((c, idx) => (
-          <Link
-            key={idx}
-            to={c.link}
-            className={`
-              ${c.color}
-              rounded-xl px-4 py-2 border shadow-sm transition-all 
-              flex items-center justify-center   /* ✨加入這行 */
-            `}
-          >
-            <h2 className="text-lg font-semibold text-slate-800 text-center">
-              {c.title}
-            </h2>
-          </Link>
-        ))}
-      </div>
+      <Navbar />
 
 
       {/* HEADER */}
