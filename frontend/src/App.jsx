@@ -11,7 +11,7 @@ import ListingSafetyScore from './pages/ListingSafetyScore'
 import InvestPage from "./pages/InvestPage";
 import Listing from './pages/Listing'
 import Host from './pages/Host'
-import Compare from './pages/CrimeAnalytics'
+import Compare from './pages/Compare'
 import Search from './pages/Search'
 import Directory from './pages/Directory'
 import CitywideAnalyticsDashboard from "./pages/CrimeAnalytics";
