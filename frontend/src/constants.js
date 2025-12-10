@@ -23,6 +23,6 @@ export const BOROUGH_OPTIONS = [
   { label: 'Staten Island', value: 'Staten Island', boroughId: 5 },
 ]
 
-export const ROOM_TYPES = ['ENTIRE', 'PRIVATE', 'SHARED']
+export const ROOM_TYPES = ['ENTIRE', 'PRIVATE_ROOM']
 
 export const CRIME_TYPES = ['FELONY', 'MISDEMEANOR', 'VIOLATION']

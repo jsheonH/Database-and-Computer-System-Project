@@ -404,7 +404,7 @@ function Listing() {
                       </div>
                       {listing.host_acceptance_rate && (
                         <p className="text-sm text-slate-600">
-                          {listing.host_acceptance_rate}% acceptance rate
+                          {listing.host_acceptance_rate * 100}% acceptance rate
                         </p>
                       )}
                       <Link
