@@ -1,122 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Navbar from "../components/Navbar";
+import Chip from "../components/compare/Chip";
+import StatCard from "../components/compare/StatCard";
+import CategoryBar from "../components/compare/CategoryBar";
+import ComparisonTable from "../components/compare/ComparisonTable";
 import { API_BASE } from "../constants";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 import { formatNumber, formatCurrency } from "../utils/formatting";
 import dummy from "../data/compare-dummy-data.json";
-
-function Chip({ label, onRemove }) {
-  return (
-    <span className="flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-700">
-      {label}
-      <button
-        onClick={onRemove}
-        className="rounded-full bg-slate-200 px-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-300"
-        aria-label={`Remove ${label}`}
-      >
-        ×
-      </button>
-    </span>
-  );
-}
-
-function StatCard({ title, primary, secondary, hint, accent = "indigo" }) {
-  const accentClass = {
-    indigo: "text-indigo-700 bg-indigo-50 border-indigo-100",
-    emerald: "text-emerald-700 bg-emerald-50 border-emerald-100",
-    amber: "text-amber-700 bg-amber-50 border-amber-100",
-    rose: "text-rose-700 bg-rose-50 border-rose-100",
-  }[accent];
-
-  return (
-    <div className={`flex flex-col gap-2 rounded-xl border bg-white p-4 shadow-sm ${accentClass}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-        {title}
-      </p>
-      <p className="text-2xl font-bold text-slate-900">{primary}</p>
-      {secondary && <p className="text-sm text-slate-700">{secondary}</p>}
-      {hint && <p className="text-xs text-slate-500">{hint}</p>}
-    </div>
-  );
-}
-
-function CategoryBar({ categories }) {
-  const total = categories.reduce((sum, c) => sum + c.count, 0);
-
-  if (!total) {
-    return <p className="text-sm text-slate-600">No offense breakdown available.</p>;
-  }
-
-  const palette = ["#4f46e5", "#22c55e", "#f59e0b", "#ef4444", "#06b6d4", "#a855f7"];
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
-        {categories.map((cat, idx) => (
-          <div
-            key={cat.category}
-            style={{
-              width: `${(cat.count / total) * 100}%`,
-              backgroundColor: palette[idx % palette.length],
-            }}
-            className="h-full"
-            title={`${cat.category}: ${cat.count}`}
-          />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-1 text-xs text-slate-700">
-        {categories.map((cat, idx) => (
-          <div key={cat.category} className="flex items-center gap-2">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: palette[idx % palette.length] }}
-            />
-            <span className="font-semibold">{cat.category}</span>
-            <span className="text-slate-500">· {cat.count}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ComparisonTable({ columns, rows, title, description }) {
-  return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_6px_20px_rgba(15,23,42,0.06)]">
-      <div className="mb-3 flex flex-col gap-1">
-        <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-        {description && <p className="text-sm text-slate-600">{description}</p>}
-      </div>
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-200">
-          <thead className="bg-slate-50">
-            <tr>
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className="whitespace-nowrap px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-600"
-                >
-                  {col.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 bg-white text-sm">
-            {rows.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50">
-                {columns.map((col) => (
-                  <td key={col.key} className="whitespace-nowrap px-3 py-2 text-slate-800">
-                    {row[col.key] ?? "—"}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
 
 export default function ComparePage() {
   const [pricing, setPricing] = useState([]);
