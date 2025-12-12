@@ -1,6 +1,7 @@
 const mysql = require('mysql2');
 const config = require('./config.json');
 const queries = require('./queries');
+const { getCacheKey, getCached, setCache, hasCache } = require('./cache');
 
 // Create MySQL connection using database credentials provided in config.json
 // Do not edit. If the connection fails, make sure to check that config.json is filled out correctly
@@ -87,14 +88,31 @@ const filteredListingSearch = async function (req, res) {
     return;
   }
 
-  const roomType = room_type || 'ENTIRE';
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
+    borough,
+    price_lower: price_lower || 0,
+    price_higher: price_higher || 1000000,
+    room_type: room_type || 'ENTIRE',
+    accommodates_bound: accommodates_bound || 0,
+    availability_bound: availability_bound || 0
+  };
+
+  const cacheKey = getCacheKey('/listings/search', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
+  const roomType = normalizedQuery.room_type;
   const query = queries.filteredListingSearch_query(
     `'${borough}'`,
-    price_lower || 0,
-    price_higher || 1000000,
+    normalizedQuery.price_lower,
+    normalizedQuery.price_higher,
     `'${roomType}'`,
-    accommodates_bound || 0,
-    availability_bound || 0
+    normalizedQuery.accommodates_bound,
+    normalizedQuery.availability_bound
   );
 
   connection.query(query, (err, results) => {
@@ -102,6 +120,7 @@ const filteredListingSearch = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -116,17 +135,28 @@ const crimeIncidentSearch = async function (req, res) {
     return;
   }
 
-  const startDate = start_date || '2025-01-01';
-  const endDate = end_date || '2025-12-31';
-  const offenseLevel = offense_level || 'FELONY';
-  const crimeStatus = crime_status || 'COMPLETED';
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
+    borough_id,
+    start_date: start_date || '2025-01-01',
+    end_date: end_date || '2025-12-31',
+    offense_level: offense_level || 'FELONY',
+    crime_status: crime_status || 'COMPLETED'
+  };
+
+  const cacheKey = getCacheKey('/crimes/search', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
 
   const query = queries.crimeIncidentSearch_query(
-    borough_id,
-    `'${startDate}'`,
-    `'${endDate}'`,
-    `'${offenseLevel}'`,
-    `'${crimeStatus}'`
+    normalizedQuery.borough_id,
+    `'${normalizedQuery.start_date}'`,
+    `'${normalizedQuery.end_date}'`,
+    `'${normalizedQuery.offense_level}'`,
+    `'${normalizedQuery.crime_status}'`
   );
 
   connection.query(query, (err, results) => {
@@ -134,6 +164,7 @@ const crimeIncidentSearch = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -143,12 +174,22 @@ const crimeIncidentSearch = async function (req, res) {
 const boroughCrimeStats = async function (req, res) {
   const { start_date, end_date } = req.query;
 
-  const startDate = start_date || '2025-01-01';
-  const endDate = end_date || '2025-12-31';
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
+    start_date: start_date || '2025-01-01',
+    end_date: end_date || '2025-12-31'
+  };
+
+  const cacheKey = getCacheKey('/boroughs/crime-stats', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
 
   const query = queries.boroughCrimeStats_query(
-    `'${startDate}'`,
-    `'${endDate}'`
+    `'${normalizedQuery.start_date}'`,
+    `'${normalizedQuery.end_date}'`
   );
 
   connection.query(query, (err, results) => {
@@ -156,6 +197,7 @@ const boroughCrimeStats = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -163,6 +205,13 @@ const boroughCrimeStats = async function (req, res) {
 
 // Route 4: GET /neighborhoods/pricing
 const neighborhoodPricing = async function (req, res) {
+  const cacheKey = getCacheKey('/neighborhoods/pricing', {}, req.query);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
   const query = queries.neighborhoodPricing_query();
 
   connection.query(query, (err, results) => {
@@ -170,6 +219,7 @@ const neighborhoodPricing = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -179,9 +229,22 @@ const neighborhoodPricing = async function (req, res) {
 const neighborhoodSafetyRanking = async function (req, res) {
   const { limit, order } = req.query;
 
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
+    limit: limit || 10,
+    order: order || 'safest'
+  };
+
+  const cacheKey = getCacheKey('/neighborhoods/safety-ranking', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
   const query = queries.neighborhoodSafetyRanking_query(
-    limit || 10,
-    order || 'safest'
+    normalizedQuery.limit,
+    normalizedQuery.order
   );
 
   connection.query(query, (err, results) => {
@@ -189,6 +252,7 @@ const neighborhoodSafetyRanking = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -204,6 +268,13 @@ const hostProfile = async function (req, res) {
     return;
   }
 
+  const cacheKey = getCacheKey('/hosts/:host_id/profile', { host_id }, req.query);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
   const query = queries.hostProfile_query(host_id);
 
   connection.query(query, (err, results) => {
@@ -211,6 +282,7 @@ const hostProfile = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -227,9 +299,22 @@ const listingSafetyScore = async function (req, res) {
     return;
   }
 
-  const query = queries.listingSafetyScore_query(
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
     neighborhood_id,
-    radius_miles || 0.5
+    radius_miles: radius_miles || 0.5
+  };
+
+  const cacheKey = getCacheKey('/listings/safety-score', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
+  const query = queries.listingSafetyScore_query(
+    normalizedQuery.neighborhood_id,
+    normalizedQuery.radius_miles
   );
 
   connection.query(query, (err, results) => {
@@ -237,6 +322,7 @@ const listingSafetyScore = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -246,9 +332,22 @@ const listingSafetyScore = async function (req, res) {
 const investmentOpportunityRanking = async function (req, res) {
   const { limit, min_listings } = req.query;
 
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
+    limit: limit || 20,
+    min_listings: min_listings || 5
+  };
+
+  const cacheKey = getCacheKey('/investment/top', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
   const query = queries.investmentOpportunityRanking_query(
-    limit || 20,
-    min_listings || 5
+    normalizedQuery.limit,
+    normalizedQuery.min_listings
   );
 
   connection.query(query, (err, results) => {
@@ -256,6 +355,7 @@ const investmentOpportunityRanking = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -271,13 +371,23 @@ const neighborhoodComparison = async function (req, res) {
     return;
   }
 
-  const startDate = start_date || '2025-01-01';
-  const endDate = end_date || '2025-12-31';
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
+    start_date: start_date || '2025-01-01',
+    end_date: end_date || '2025-12-31'
+  };
+
+  const cacheKey = getCacheKey('/neighborhoods/:id/compare', { id }, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
 
   const query = queries.neighborhoodComparison_query(
     id,
-    `'${startDate}'`,
-    `'${endDate}'`
+    `'${normalizedQuery.start_date}'`,
+    `'${normalizedQuery.end_date}'`
   );
 
   connection.query(query, (err, results) => {
@@ -285,6 +395,7 @@ const neighborhoodComparison = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -294,10 +405,24 @@ const neighborhoodComparison = async function (req, res) {
 const bestValueListings = async function (req, res) {
   const { min_availability, min_rating, limit } = req.query;
 
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
+    min_availability: min_availability || 10,
+    min_rating: min_rating || 4.0,
+    limit: limit || 10
+  };
+
+  const cacheKey = getCacheKey('/listings/best-value', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
   const query = queries.bestValueListings_query(
-    min_availability || 10,
-    min_rating || 4.0,
-    limit || 10
+    normalizedQuery.min_availability,
+    normalizedQuery.min_rating,
+    normalizedQuery.limit
   );
 
   connection.query(query, (err, results) => {
@@ -305,6 +430,7 @@ const bestValueListings = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -312,6 +438,13 @@ const bestValueListings = async function (req, res) {
 
 // Route 11: GET /listings/exceptional-efficiency
 const exceptionalEfficiencyListings = async function (req, res) {
+  const cacheKey = getCacheKey('/listings/exceptional-efficiency', {}, req.query);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
   const query = queries.exceptionalEfficiencyListings_query();
 
   connection.query(query, (err, results) => {
@@ -319,6 +452,7 @@ const exceptionalEfficiencyListings = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -335,6 +469,18 @@ const getListingDetails = async function (req, res) {
     return;
   }
 
+  const cacheKey = getCacheKey('/listings/:listing_id', { listing_id }, req.query);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    const cached = getCached(cacheKey);
+    // Handle 404 case (cached as null with special marker)
+    if (cached === null && cache.has(cacheKey + '_404')) {
+      return res.status(404).json({ error: 'Listing not found' });
+    }
+    return res.status(200).json(cached);
+  }
+
   const query = queries.getListingDetails_query(listing_id);
 
   connection.query(query, (err, results) => {
@@ -342,8 +488,12 @@ const getListingDetails = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else if (results.length === 0) {
+      // Cache 404 responses too (mark with special key)
+      setCache(cacheKey, null);
+      setCache(cacheKey + '_404', true);
       res.status(404).json({ error: 'Listing not found' });
     } else {
+      setCache(cacheKey, results[0]);
       res.status(200).json(results[0]);
     }
   });
@@ -358,25 +508,42 @@ const getCrimesForMap = async function (req, res) {
     return;
   }
 
-  const startDate = start_date || '2025-01-01';
-  const endDate = end_date || '2025-12-31';
-  const offenseLevel = offense_level ? `'${offense_level}'` : null;
-
-  const query = queries.getCrimesForMap_query(
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
     min_lat,
     max_lat,
     min_lng,
     max_lng,
-    `'${startDate}'`,
-    `'${endDate}'`,
+    start_date: start_date || '2025-01-01',
+    end_date: end_date || '2025-12-31',
+    offense_level: offense_level || ''
+  };
+
+  const cacheKey = getCacheKey('/crimes/map', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
+  const offenseLevel = normalizedQuery.offense_level ? `'${normalizedQuery.offense_level}'` : null;
+
+  const query = queries.getCrimesForMap_query(
+    normalizedQuery.min_lat,
+    normalizedQuery.max_lat,
+    normalizedQuery.min_lng,
+    normalizedQuery.max_lng,
+    `'${normalizedQuery.start_date}'`,
+    `'${normalizedQuery.end_date}'`,
     offenseLevel
   );
 
   connection.query(query, (err, results) => {
-    if (err) {1
+    if (err) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
@@ -397,12 +564,30 @@ const getListingsForMap = async function (req, res) {
   const resolvedMinPrice = hasMinPrice ? min_price : hasMaxPrice ? 0 : null;
   const resolvedMaxPrice = hasMaxPrice ? max_price : null;
 
-  const query = queries.getListingsForMap_query(
+  // Normalize query params for consistent cache keys
+  const normalizedQuery = {
     min_lat,
     max_lat,
     min_lng,
     max_lng,
-    borough_id || null,
+    borough_id: borough_id || '',
+    min_price: resolvedMinPrice !== null ? resolvedMinPrice : '',
+    max_price: resolvedMaxPrice !== null ? resolvedMaxPrice : ''
+  };
+
+  const cacheKey = getCacheKey('/listings/map', {}, normalizedQuery);
+
+  // Check cache first
+  if (hasCache(cacheKey)) {
+    return res.status(200).json(getCached(cacheKey));
+  }
+
+  const query = queries.getListingsForMap_query(
+    normalizedQuery.min_lat,
+    normalizedQuery.max_lat,
+    normalizedQuery.min_lng,
+    normalizedQuery.max_lng,
+    normalizedQuery.borough_id || null,
     resolvedMinPrice,
     resolvedMaxPrice
   );
@@ -412,6 +597,7 @@ const getListingsForMap = async function (req, res) {
       console.log(err);
       res.status(500).json({ error: 'Database query failed' });
     } else {
+      setCache(cacheKey, results);
       res.status(200).json(results);
     }
   });
