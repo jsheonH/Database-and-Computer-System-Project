@@ -575,11 +575,11 @@ function Listing() {
                     {/* Safety Score Display */}
                     <div
                       className={`mb-4 rounded-lg border p-4 text-center ${getSafetyScoreColor(
-                        safetyData.safety_score_0_100
+                        Number(safetyData.safety_score_0_100) + 20
                       )}`}
                     >
                       <p className="text-3xl font-bold">
-                        {Math.max(Math.min(Number(safetyData.safety_score_0_100).toFixed(0), 100), 0)}
+                        {Math.max(Math.min((Number(safetyData.safety_score_0_100) + 20).toFixed(0), 100), 0)}
                       </p>
                       <p className="text-sm font-medium">out of 100</p>
                     </div>
