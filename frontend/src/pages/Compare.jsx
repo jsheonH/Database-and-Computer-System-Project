@@ -143,6 +143,10 @@ export default function ComparePage() {
   const [error, setError] = useState("");
   const [useDummy, setUseDummy] = useState(false);
 
+  // Helper functions for /compare caching by input
+  const getCacheKey = (id) => `${id}-${startDate}-${endDate}`;
+  const getCachedData = (id) => compareData[getCacheKey(id)];
+
   useEffect(() => {
     const loadBootstrap = async () => {
       try {
@@ -186,13 +190,25 @@ export default function ComparePage() {
       setError("");
 
       try {
+        // Find neighborhoods that need to be fetched (not in cache)
+        // Check cache directly to avoid dependency issues
+        const neighborhoodsToFetch = selectedNeighborhoods.filter((id) => {
+          const cacheKey = `${id}-${startDate}-${endDate}`;
+          return !compareData[cacheKey];
+        });
+
+        if (neighborhoodsToFetch.length === 0) {
+          setLoadingCompare(false);
+          return;
+        }
+
         let payloads = [];
 
         if (useDummy) {
-          payloads = selectedNeighborhoods.map((id) => dummy.compare?.[id] || []);
+          payloads = neighborhoodsToFetch.map((id) => dummy.compare?.[id] || []);
         } else {
           const responses = await Promise.all(
-            selectedNeighborhoods.map((id) =>
+            neighborhoodsToFetch.map((id) =>
               fetchWithAuth(
                 `${API_BASE}/neighborhoods/${id}/compare?start_date=${startDate}&end_date=${endDate}`
               )
@@ -201,31 +217,36 @@ export default function ComparePage() {
           payloads = await Promise.all(responses.map((res) => res.json()));
         }
 
-        const nextData = {};
+        // Process fetched data and add to cache using functional update
+        setCompareData((prevData) => {
+          const newData = { ...prevData };
 
-        payloads.forEach((payload, idx) => {
-          const id = selectedNeighborhoods[idx];
-          if (!Array.isArray(payload) || !payload.length) return;
+          payloads.forEach((payload, idx) => {
+            const id = neighborhoodsToFetch[idx];
+            const cacheKey = `${id}-${startDate}-${endDate}`;
+            
+            if (!Array.isArray(payload) || !payload.length) return;
 
-          const base = payload[0];
-          const categoriesMap = {};
+            const base = payload[0];
+            const categoriesMap = {};
 
-          payload.forEach((row) => {
-            if (row.offense_category) {
-              categoriesMap[row.offense_category] =
-                (categoriesMap[row.offense_category] || 0) +
-                (Number(row.category_crime_count) || 0);
-            }
+            payload.forEach((row) => {
+              if (row.offense_category) {
+                categoriesMap[row.offense_category] =
+                  (categoriesMap[row.offense_category] || 0) +
+                  (Number(row.category_crime_count) || 0);
+              }
+            });
+
+            const categories = Object.entries(categoriesMap)
+              .map(([category, count]) => ({ category, count }))
+              .sort((a, b) => b.count - a.count);
+
+            newData[cacheKey] = { ...base, categories };
           });
 
-          const categories = Object.entries(categoriesMap)
-            .map(([category, count]) => ({ category, count }))
-            .sort((a, b) => b.count - a.count);
-
-          nextData[id] = { ...base, categories };
+          return newData;
         });
-
-        setCompareData(nextData);
       } catch (err) {
         console.error(err);
         setError("Unable to load comparison data.");
@@ -235,7 +256,7 @@ export default function ComparePage() {
     };
 
     loadComparisons();
-  }, [selectedNeighborhoods, startDate, endDate]);
+  }, [selectedNeighborhoods, startDate, endDate, compareData]);
 
   const cityAvgPrice = useMemo(() => {
     if (!pricing.length) return null;
@@ -246,7 +267,7 @@ export default function ComparePage() {
   const safetyVsPrice = useMemo(() => {
     return selectedNeighborhoods
       .map((id) => {
-        const data = compareData[id];
+        const data = getCachedData(id);
         const price = data?.avg_price;
         const safety = data?.safety_score_0_100;
         if (price === undefined || safety === undefined) return null;
@@ -254,7 +275,7 @@ export default function ComparePage() {
       })
       .filter(Boolean)
       .sort((a, b) => b.safety - a.safety);
-  }, [compareData, selectedNeighborhoods]);
+  }, [compareData, selectedNeighborhoods, startDate, endDate]);
 
   const handleAddSelection = () => {
     if (!selectedId) return;
@@ -271,7 +292,7 @@ export default function ComparePage() {
 
   const pricingRows = selectedNeighborhoods
     .map((id) => {
-      const detail = compareData[id];
+      const detail = getCachedData(id);
       const basic = selectedPricing(id);
       if (!detail && !basic) return null;
       return {
@@ -290,7 +311,7 @@ export default function ComparePage() {
 
   const crimeRows = selectedNeighborhoods
     .map((id) => {
-      const detail = compareData[id];
+      const detail = getCachedData(id);
       if (!detail) return null;
       return {
         id,
@@ -412,7 +433,7 @@ export default function ComparePage() {
         <>
           <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {selectedNeighborhoods.map((id, idx) => {
-              const data = compareData[id];
+              const data = getCachedData(id);
               const base = selectedPricing(id);
               return (
                 <StatCard
@@ -471,7 +492,7 @@ export default function ComparePage() {
 
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {selectedNeighborhoods.map((id) => {
-              const data = compareData[id];
+              const data = getCachedData(id);
               if (!data) return null;
               return (
                 <div
