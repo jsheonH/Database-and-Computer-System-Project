@@ -322,17 +322,7 @@ const exceptionalEfficiencyListings = async function (req, res) {
   });
 }
 
-// TODO implement queries for routes 12-16
-
-// Route 11: GET /boroughs
-const getBoroughs = async function (req, res) {
-  res.status(501).json({ error: 'Not implemented yet' });
-}
-
-// Route 12: GET /neighborhoods
-const getNeighborhoods = async function (req, res) {
-  res.status(501).json({ error: 'Not implemented yet' });
-}
+// TODO verify that the route numbesr match final query numbers
 
 // Route 13: GET /listings/:listing_id
 const getListingDetails = async function (req, res) {
@@ -423,11 +413,6 @@ const getListingsForMap = async function (req, res) {
       res.status(200).json(results);
     }
   });
-}
-
-// Route 16: GET /statistics/overview
-const getOverviewStatistics = async function (req, res) {
-  res.status(501).json({ error: 'Not implemented yet' });
 }
 
 module.exports = {
