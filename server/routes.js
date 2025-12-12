@@ -27,8 +27,8 @@ connection.getConnection((err) => {
 /******************
  *     ROUTES     *
  ******************/
-// TODO : Verify all query parameters are of correct type / value / enum (only defaults are implemented)
 
+// ------------ Simple Routes ------------ //
 
 // Route 0.1: GET /debug/express
 const test_express_connection = async function (req, res) {
@@ -216,6 +216,8 @@ const hostProfile = async function (req, res) {
   });
 }
 
+// ------------ Complex Routes ------------ //
+
 // Route 7: GET /listings/safety-score
 const listingSafetyScore = async function (req, res) {
   const { neighborhood_id, radius_miles } = req.query;
@@ -322,7 +324,7 @@ const exceptionalEfficiencyListings = async function (req, res) {
   });
 }
 
-// TODO verify that the route numbesr match final query numbers
+// ------------ Helper (Simple) Routes ------------ //
 
 // Route 13: GET /listings/:listing_id
 const getListingDetails = async function (req, res) {
@@ -429,10 +431,7 @@ module.exports = {
   neighborhoodComparison,
   bestValueListings,
   exceptionalEfficiencyListings,
-  getBoroughs,
-  getNeighborhoods,
   getListingDetails,
   getCrimesForMap,
   getListingsForMap,
-  getOverviewStatistics
 }

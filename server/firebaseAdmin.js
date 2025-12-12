@@ -1,15 +1,32 @@
 const admin = require("firebase-admin");
 
-if (!admin.apps.length) {
-  const creds = process.env.FIREBASE_CREDENTIALS
-    ? JSON.parse(process.env.FIREBASE_CREDENTIALS)
-    : null; // or read from a file path env if you prefer
+let isFirebaseAvailable = false;
 
-  admin.initializeApp({
-    credential: creds
-      ? admin.credential.cert(creds)
-      : admin.credential.applicationDefault(),
-  });
+if (!admin.apps.length) {
+  try {
+    const creds = process.env.FIREBASE_CREDENTIALS
+      ? JSON.parse(process.env.FIREBASE_CREDENTIALS)
+      : null;
+
+    if (creds) {
+      admin.initializeApp({
+        credential: admin.credential.cert(creds),
+      });
+
+      console.warn("Firebase credentials available. Running in standard mode (authentication enabled).");
+      isFirebaseAvailable = true;
+    } else {
+      console.warn("Firebase credentials not available. Running in dev mode (authentication disabled).");
+      isFirebaseAvailable = false;
+    }
+  } catch (err) {
+    console.warn("Failed to initialize Firebase. Running in dev mode (authentication disabled).", err.message);
+    isFirebaseAvailable = false;
+  }
+} else {
+  // Firebase already initialized
+  isFirebaseAvailable = true;
 }
 
 module.exports = admin;
+module.exports.isFirebaseAvailable = isFirebaseAvailable;

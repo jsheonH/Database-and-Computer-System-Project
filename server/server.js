@@ -26,7 +26,6 @@ app.get('/listings/map', routes.getListingsForMap);                          // 
 app.get('/listings/:listing_id', routes.getListingDetails);                  // Route 13
 
 // Neighborhoods routes
-app.get('/neighborhoods', routes.getNeighborhoods);                          // Route 12
 app.get('/neighborhoods/pricing', routes.neighborhoodPricing);               // Route 4
 app.get('/neighborhoods/safety-ranking', routes.neighborhoodSafetyRanking);  // Route 5
 app.get('/neighborhoods/:id/compare', routes.neighborhoodComparison);        // Route 9
@@ -36,7 +35,6 @@ app.get('/crimes/search', routes.crimeIncidentSearch);                       // 
 app.get('/crimes/map', routes.getCrimesForMap);                              // Route 14
 
 // Boroughs routes
-app.get('/boroughs', routes.getBoroughs);                                    // Route 11
 app.get('/boroughs/crime-stats', routes.boroughCrimeStats);                  // Route 3
 
 // Hosts routes
@@ -44,9 +42,6 @@ app.get('/hosts/:host_id/profile', routes.hostProfile);                      // 
 
 // Investment routes
 app.get('/investment/top', routes.investmentOpportunityRanking);             // Route 8
-
-// Statistics routes
-app.get('/statistics/overview', routes.getOverviewStatistics);               // Route 16
 
 app.listen(config.server_port, () => {
   console.log(`Server running at http://${config.server_host}:${config.server_port}/`)
