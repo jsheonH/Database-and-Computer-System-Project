@@ -2,21 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import Navbar from "../components/Navbar";
 import { API_BASE } from "../constants";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import { formatNumber, formatCurrency } from "../utils/formatting";
 import dummy from "../data/compare-dummy-data.json";
-
-function formatNumber(value, options = {}) {
-  if (value === null || value === undefined) return "—";
-  const num = Number(value);
-  if (Number.isNaN(num)) return "—";
-  return num.toLocaleString(undefined, options);
-}
-
-function formatCurrency(value) {
-  if (value === null || value === undefined) return "—";
-  const num = Number(value);
-  if (Number.isNaN(num)) return "—";
-  return `$${num.toLocaleString(undefined, { minimumFractionDigits: 0 })}`;
-}
 
 function Chip({ label, onRemove }) {
   return (
