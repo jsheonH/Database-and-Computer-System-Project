@@ -30,7 +30,11 @@ function SignUp() {
 
     setIsLoading(true);
     try {
-      const result = await createUserWithEmailAndPassword(auth, email, password);
+      const result = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
       console.log(
         "[SignUp] User created:",
         result?.user?.email || result?.user?.uid
@@ -39,18 +43,20 @@ function SignUp() {
     } catch (err) {
       console.error("[SignUp] Sign-up failed:", err);
       let errorMessage = "Sign-up failed. Please try again.";
-      
+
       // Provide more specific error messages
       if (err.code === "auth/email-already-in-use") {
-        errorMessage = "This email is already registered. Please sign in instead.";
+        errorMessage =
+          "This email is already registered. Please sign in instead.";
       } else if (err.code === "auth/invalid-email") {
         errorMessage = "Please enter a valid email address.";
       } else if (err.code === "auth/weak-password") {
-        errorMessage = "Password is too weak. Please choose a stronger password.";
+        errorMessage =
+          "Password is too weak. Please choose a stronger password.";
       } else if (err.message) {
         errorMessage = err.message;
       }
-      
+
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -66,7 +72,7 @@ function SignUp() {
     <div className="mx-auto flex w-full max-w-[900px] flex-col gap-8 px-6 pb-16 pt-8 text-slate-900">
       <header className="flex flex-col gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
-          NYC Airbnb Insights
+          StaySafe NYC
         </p>
         <h1 className="text-3xl font-bold leading-tight">Create an account</h1>
         <p className="text-slate-600">
@@ -84,7 +90,10 @@ function SignUp() {
 
           <form onSubmit={handleSignUp} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <label htmlFor="email" className="text-sm font-medium text-slate-700">
+              <label
+                htmlFor="email"
+                className="text-sm font-medium text-slate-700"
+              >
                 Email
               </label>
               <input
@@ -99,7 +108,10 @@ function SignUp() {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="password" className="text-sm font-medium text-slate-700">
+              <label
+                htmlFor="password"
+                className="text-sm font-medium text-slate-700"
+              >
                 Password
               </label>
               <input
@@ -118,7 +130,10 @@ function SignUp() {
               </p>
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="confirmPassword" className="text-sm font-medium text-slate-700">
+              <label
+                htmlFor="confirmPassword"
+                className="text-sm font-medium text-slate-700"
+              >
                 Confirm Password
               </label>
               <input
@@ -167,4 +182,3 @@ function SignUp() {
 }
 
 export default SignUp;
-

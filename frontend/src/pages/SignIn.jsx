@@ -26,7 +26,7 @@ function SignIn() {
     } catch (err) {
       console.error("[SignIn] Email sign-in failed:", err);
       let errorMessage = "Sign-in failed. Please try again.";
-      
+
       // Provide more specific error messages
       if (err.code === "auth/user-not-found") {
         errorMessage = "No account found with this email address.";
@@ -39,7 +39,7 @@ function SignIn() {
       } else if (err.message) {
         errorMessage = err.message;
       }
-      
+
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -74,7 +74,7 @@ function SignIn() {
     <div className="mx-auto flex w-full max-w-[900px] flex-col gap-8 px-6 pb-16 pt-8 text-slate-900">
       <header className="flex flex-col gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
-          NYC Airbnb Insights
+          StaySafe NYC
         </p>
         <h1 className="text-3xl font-bold leading-tight">Sign in</h1>
         <p className="text-slate-600">
@@ -93,7 +93,10 @@ function SignIn() {
           {/* Email/Password Form */}
           <form onSubmit={handleEmailSignIn} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <label htmlFor="email" className="text-sm font-medium text-slate-700">
+              <label
+                htmlFor="email"
+                className="text-sm font-medium text-slate-700"
+              >
                 Email
               </label>
               <input
@@ -108,7 +111,10 @@ function SignIn() {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="password" className="text-sm font-medium text-slate-700">
+              <label
+                htmlFor="password"
+                className="text-sm font-medium text-slate-700"
+              >
                 Password
               </label>
               <input

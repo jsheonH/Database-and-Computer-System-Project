@@ -19,7 +19,7 @@ function Navbar() {
     <nav className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-base font-semibold text-slate-900">
-          NYC Airbnb Insights
+          StaySafe NYC
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
