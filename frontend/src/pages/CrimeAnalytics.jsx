@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
+import ComparisonCard from "../components/crime-analytics/ComparisonCard";
+import SafetyCard from "../components/crime-analytics/SafetyCard";
+import TrendCard from "../components/crime-analytics/TrendCard";
 import { API_BASE } from "../constants";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
@@ -10,84 +13,6 @@ const boroughMap = {
   Bronx: 4,
   "Staten Island": 5,
 };
-
-function ComparisonCard({ item, rank, selectedBorough }) {
-  const colors = [
-    "bg-red-100 border-red-300",
-    "bg-orange-100 border-orange-300",
-    "bg-yellow-100 border-yellow-300",
-    "bg-green-100 border-green-300",
-    "bg-emerald-100 border-emerald-300",
-  ];
-
-  const isActive = item.borough === selectedBorough;
-
-  return (
-    <div
-      className={`
-        rounded-xl border p-5 shadow-sm transition-all duration-300
-        ${colors[rank - 1]}
-        ${isActive ? "opacity-100 scale-[1.02] shadow-lg" : "opacity-40"}
-      `}
-    >
-      <h3 className="text-lg font-semibold text-slate-800 mb-1">
-        {rank}. {item.borough}
-      </h3>
-
-      <p className="text-sm text-slate-700">
-        Total Crimes:{" "}
-        <span className="font-bold text-slate-900">
-          {item.total_crimes?.toLocaleString()}
-        </span>
-      </p>
-
-      <p className="text-xs mt-2 text-slate-600">
-        Felonies: <b>{item.felony_count ?? "-"}</b> ・ Misdemeanors:{" "}
-        <b>{item.misdemeanor_count ?? "-"}</b> ・ Violations:{" "}
-        <b>{item.violation_count ?? "-"}</b>
-      </p>
-    </div>
-  );
-}
-
-function SafetyCard({ n, idx }) {
-  return (
-    <div className="rounded-xl border p-4 shadow-sm bg-white">
-      <h3 className="font-semibold text-slate-800 text-lg">
-        {idx + 1}. {n.neighborhood_name}
-      </h3>
-
-      <p className="text-sm text-slate-600">
-        Borough: <b>{n.borough_name}</b>
-      </p>
-
-      <p className="text-sm">
-        Weighted Crime Score:{" "}
-        <b className="text-green-600">{n.weighted_crime_score}</b>
-      </p>
-
-      <p className="text-xs mt-2 text-slate-600">
-        Felonies: {n.felony_count ?? "-"} ・ Misdemeanors:{" "}
-        {n.misdemeanor_count ?? "-"} ・ Violations:{" "}
-        {n.violation_count ?? "-"}
-      </p>
-    </div>
-  );
-}
-
-function TrendCard({ crime }) {
-  return (
-    <div className="rounded-xl border p-4 bg-white shadow-sm">
-      <p className="text-sm text-slate-800 font-semibold mb-1">
-        {crime.offense_description || "Crime Incident"}
-      </p>
-
-      <p className="text-xs text-slate-600">Date: {crime.complaint_date || "-"}</p>
-      <p className="text-xs text-slate-600">Level: {crime.offense_level || "-"}</p>
-      <p className="text-xs text-slate-600">Status: {crime.status || "-"}</p>
-    </div>
-  );
-}
 
 export default function CitywideAnalyticsDashboard() {
   const [borough, setBorough] = useState("Brooklyn");
