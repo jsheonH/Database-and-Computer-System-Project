@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { API_BASE } from "../constants";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
+import { formatCurrency } from "../utils/formatting";
 
 function Host() {
   const { id } = useParams();
@@ -142,9 +143,9 @@ function Host() {
                   }
                 />
                 <Stat label="Total Listings" value={host.total_listings} />
-                <Stat label="Avg Price" value={fmtMoney(host.avg_listing_price)} />
-                <Stat label="Min Price" value={fmtMoney(host.min_price)} />
-                <Stat label="Max Price" value={fmtMoney(host.max_price)} />
+                <Stat label="Avg Price" value={formatCurrency(host.avg_listing_price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />
+                <Stat label="Min Price" value={formatCurrency(host.min_price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />
+                <Stat label="Max Price" value={formatCurrency(host.max_price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />
                 <Stat label="Total Reviews" value={host.total_reviews} />
                 <Stat
                   label="Boroughs Operated"
@@ -172,11 +173,6 @@ function Stat({ label, value }) {
       <p className="font-bold text-lg text-slate-900 mt-1">{value ?? "-"}</p>
     </div>
   );
-}
-
-function fmtMoney(val) {
-  if (val == null) return "—";
-  return `$${Number(val).toFixed(2)}`;
 }
 
 export default Host;
