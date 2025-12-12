@@ -1,5 +1,10 @@
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { 
+  getAuth, 
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword
+} from "firebase/auth";
 const firebaseConfig = {
   apiKey: "AIzaSyBBx1f5QHi8oljBC4GZOF7EiIKqjKLBQ9E",
   authDomain: "cis-4500-final-project-c752c.firebaseapp.com",
@@ -13,4 +18,10 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 
-export { app, auth, googleProvider };
+export { 
+  app, 
+  auth, 
+  googleProvider,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword
+};

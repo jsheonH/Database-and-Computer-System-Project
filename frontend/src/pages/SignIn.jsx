@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
-import { signInWithPopup } from "firebase/auth";
+import { Navigate, Link } from "react-router-dom";
+import { signInWithPopup, signInWithEmailAndPassword } from "firebase/auth";
 import { auth, googleProvider } from "../lib/firebase";
 import { useAuth } from "../context/AuthContext";
 
@@ -8,6 +8,43 @@ function SignIn() {
   const { user, loading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  // Handle email/password sign-in
+  const handleEmailSignIn = async (e) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+    try {
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      console.log(
+        "[SignIn] Email user:",
+        result?.user?.email || result?.user?.uid
+      );
+      // User will be automatically redirected by the auth state change
+    } catch (err) {
+      console.error("[SignIn] Email sign-in failed:", err);
+      let errorMessage = "Sign-in failed. Please try again.";
+      
+      // Provide more specific error messages
+      if (err.code === "auth/user-not-found") {
+        errorMessage = "No account found with this email address.";
+      } else if (err.code === "auth/wrong-password") {
+        errorMessage = "Incorrect password. Please try again.";
+      } else if (err.code === "auth/invalid-email") {
+        errorMessage = "Please enter a valid email address.";
+      } else if (err.code === "auth/invalid-credential") {
+        errorMessage = "Invalid email or password. Please try again.";
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      
+      setError(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Handle Google sign-in
   const handleGoogleSignIn = async () => {
@@ -41,7 +78,7 @@ function SignIn() {
         </p>
         <h1 className="text-3xl font-bold leading-tight">Sign in</h1>
         <p className="text-slate-600">
-          Use your Google account to access this website.
+          Sign in with your email and password, or use your Google account.
         </p>
       </header>
 
@@ -53,9 +90,60 @@ function SignIn() {
             </div>
           )}
 
+          {/* Email/Password Form */}
+          <form onSubmit={handleEmailSignIn} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="email" className="text-sm font-medium text-slate-700">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="your@email.com"
+                disabled={isLoading}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="password" className="text-sm font-medium text-slate-700">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="••••••••"
+                disabled={isLoading}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="flex w-full items-center justify-center gap-3 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? "Signing in..." : "Sign In"}
+            </button>
+          </form>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-200"></div>
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-slate-500">Or</span>
+            </div>
+          </div>
+
+          {/* Google Sign-In Button */}
           <button
             type="button"
-            className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:-translate-y-[1px] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 active:translate-y-0"
+            className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:-translate-y-[1px] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 active:translate-y-0 disabled:opacity-50"
             onClick={handleGoogleSignIn}
             disabled={isLoading}
           >
@@ -85,8 +173,14 @@ function SignIn() {
             <span>{isLoading ? "Signing in..." : "Continue with Google"}</span>
           </button>
 
-          <p className="text-xs text-slate-500">
-            Only google sign-in is supported for secure authentication.
+          <p className="text-center text-xs text-slate-500">
+            Don't have an account?{" "}
+            <Link
+              to="/sign-up"
+              className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+            >
+              Sign up
+            </Link>
           </p>
         </div>
       </section>
