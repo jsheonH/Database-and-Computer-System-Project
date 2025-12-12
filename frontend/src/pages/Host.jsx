@@ -11,6 +11,7 @@ function Host() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Fetch host profile
   useEffect(() => {
     if (!id) return;
 
@@ -143,9 +144,27 @@ function Host() {
                   }
                 />
                 <Stat label="Total Listings" value={host.total_listings} />
-                <Stat label="Avg Price" value={formatCurrency(host.avg_listing_price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />
-                <Stat label="Min Price" value={formatCurrency(host.min_price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />
-                <Stat label="Max Price" value={formatCurrency(host.max_price, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />
+                <Stat
+                  label="Avg Price"
+                  value={formatCurrency(host.avg_listing_price, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                />
+                <Stat
+                  label="Min Price"
+                  value={formatCurrency(host.min_price, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                />
+                <Stat
+                  label="Max Price"
+                  value={formatCurrency(host.max_price, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                />
                 <Stat label="Total Reviews" value={host.total_reviews} />
                 <Stat
                   label="Boroughs Operated"
@@ -166,6 +185,7 @@ function Host() {
   );
 }
 
+// Small stat table component
 function Stat({ label, value }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center shadow-sm">

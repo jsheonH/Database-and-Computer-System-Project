@@ -14,9 +14,7 @@ import {
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function Home() {
-  /** ----------------------------------------------------
-   * Filters + State
-   * ---------------------------------------------------- */
+  // Filters + State
   const [formState, setFormState] = useState({
     borough: BOROUGH_OPTIONS[0].value,
     priceLower: "",
@@ -46,9 +44,7 @@ function Home() {
   const isLoadingAnyData =
     isLoadingListings || isLoadingCrimeStats || isLoadingCrimeMap;
 
-  /** ----------------------------------------------------
-   * Fetch listings
-   * ---------------------------------------------------- */
+  // Fetch listings
   useEffect(() => {
     const controller = new AbortController();
 
@@ -75,8 +71,7 @@ function Home() {
           { signal: controller.signal }
         );
 
-        if (!res.ok)
-          throw new Error(`Listings request failed (${res.status})`);
+        if (!res.ok) throw new Error(`Listings request failed (${res.status})`);
 
         const data = await res.json();
         setListings(Array.isArray(data) ? data : []);
@@ -93,9 +88,7 @@ function Home() {
     return () => controller.abort();
   }, [appliedFilters]);
 
-  /** ----------------------------------------------------
-   * Fetch borough crime stats
-   * ---------------------------------------------------- */
+  // Fetch borough crime stats
   useEffect(() => {
     const controller = new AbortController();
 
@@ -134,9 +127,7 @@ function Home() {
     return () => controller.abort();
   }, [appliedFilters.startDate, appliedFilters.endDate]);
 
-  /** ----------------------------------------------------
-   * Process crime snapshot for map
-   * ---------------------------------------------------- */
+  // Process crime snapshot for map
   const crimeSnapshot = useMemo(() => {
     const rows = crimeStats.filter(
       (row) => row.borough === appliedFilters.borough
@@ -154,9 +145,7 @@ function Home() {
     );
   }, [crimeStats, appliedFilters.borough]);
 
-  /** ----------------------------------------------------
-   * Fetch crime map (filtered by selected borough)
-   * ---------------------------------------------------- */
+  // Fetch crime map (filtered by selected borough)
   useEffect(() => {
     const controller = new AbortController();
 
@@ -213,9 +202,7 @@ function Home() {
     appliedFilters.crimeType,
   ]);
 
-  /** ----------------------------------------------------
-   * Handlers
-   * ---------------------------------------------------- */
+  // Handlers
   const handleInputChange = (field, value) => {
     setFormState((prev) => ({ ...prev, [field]: value }));
   };
@@ -239,14 +226,9 @@ function Home() {
     setAppliedFilters(reset);
   };
 
-  /** ----------------------------------------------------
-   * Render
-   * ---------------------------------------------------- */
   return (
     <div className="flex w-full max-w-[1400px] flex-col gap-8 px-6 pb-16 pt-8 text-slate-900">
-
       <Navbar />
-
 
       {/* HEADER */}
       <header className="flex flex-col gap-1">

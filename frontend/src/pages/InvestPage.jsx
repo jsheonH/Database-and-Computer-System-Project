@@ -10,9 +10,11 @@ export default function InvestPage() {
   // ------------------ State ------------------
   const [investmentRank, setInvestmentRank] = useState([]);
   const [bestValueListings, setBestValueListings] = useState([]);
-  const [exceptionalEfficiencyListings, setExceptionalEfficiencyListings] = useState([]);
+  const [exceptionalEfficiencyListings, setExceptionalEfficiencyListings] =
+    useState([]);
   const [visibleListings, setVisibleListings] = useState(10);
-  const [visibleEfficiencyListings, setVisibleEfficiencyListings] = useState(10);
+  const [visibleEfficiencyListings, setVisibleEfficiencyListings] =
+    useState(10);
 
   const [loadingInvest, setLoadingInvest] = useState(true);
   const [loadingListings, setLoadingListings] = useState(true);
@@ -53,7 +55,7 @@ export default function InvestPage() {
       .catch((err) => console.error(err));
   }, []);
 
-  // ------------------ See More Buttons ------------------
+  // See more buttons
   const handleSeeMore = () => {
     setVisibleListings((prev) => prev + 10);
   };
@@ -61,8 +63,6 @@ export default function InvestPage() {
   const handleSeeMoreEfficiency = () => {
     setVisibleEfficiencyListings((prev) => prev + 10);
   };
-
-  // ------------------ RETURN UI ------------------
 
   return (
     <div className="flex w-full max-w-[1100px] flex-col gap-8 px-6 pb-16 pt-8 mx-auto text-slate-900">
@@ -77,23 +77,34 @@ export default function InvestPage() {
           Find high-potential neighborhoods and listings
         </h1>
         <p className="text-slate-600">
-          Explore neighborhoods ranked for investment and listings with strong value scores.
+          Explore neighborhoods ranked for investment and listings with strong
+          value scores.
         </p>
       </header>
 
       {/* Definitions */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_6px_20px_rgba(15,23,42,0.06)] text-sm text-slate-700">
         <p className="m-0">
-          <span className="font-semibold text-slate-900">Investment Score:</span>{" "}
-          Composite of crime safety, pricing, availability, and ratings to highlight neighborhoods that balance risk and return.
+          <span className="font-semibold text-slate-900">
+            Investment Score:
+          </span>{" "}
+          Composite of crime safety, pricing, availability, and ratings to
+          highlight neighborhoods that balance risk and return.
         </p>
         <p className="m-0 mt-2">
-          <span className="font-semibold text-slate-900">Weighted Crime Score:</span>{" "}
-          Crime incidents weighted by severity (felony &gt; misdemeanor &gt; violation) within the neighborhood.
+          <span className="font-semibold text-slate-900">
+            Weighted Crime Score:
+          </span>{" "}
+          Crime incidents weighted by severity (felony &gt; misdemeanor &gt;
+          violation) within the neighborhood.
         </p>
         <p className="m-0 mt-2">
-          <span className="font-semibold text-slate-900">Exceptionally Efficient:</span>{" "}
-          Listings where the price-per-person is lower than the cheapest listing in any smaller accommodation tier. These represent unique value where larger spaces cost less per guest.
+          <span className="font-semibold text-slate-900">
+            Exceptionally Efficient:
+          </span>{" "}
+          Listings where the price-per-person is lower than the cheapest listing
+          in any smaller accommodation tier. These represent unique value where
+          larger spaces cost less per guest.
         </p>
       </div>
 
@@ -139,9 +150,11 @@ export default function InvestPage() {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {bestValueListings.slice(0, visibleListings).map((item, index) => (
-                <ListingCard key={index} item={item} />
-              ))}
+              {bestValueListings
+                .slice(0, visibleListings)
+                .map((item, index) => (
+                  <ListingCard key={index} item={item} />
+                ))}
             </div>
 
             {visibleListings < bestValueListings.length && (
@@ -169,22 +182,28 @@ export default function InvestPage() {
               Exceptionally Efficient Listings
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Larger accommodations with lower price-per-person than smaller units - exceptional efficiency
+              Larger accommodations with lower price-per-person than smaller
+              units - exceptional efficiency
             </p>
           </div>
         </div>
 
         {loadingEfficiency ? (
-          <p className="text-slate-600">Loading exceptional efficiency listings...</p>
+          <p className="text-slate-600">
+            Loading exceptional efficiency listings...
+          </p>
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {exceptionalEfficiencyListings.slice(0, visibleEfficiencyListings).map((item, index) => (
-                <EfficiencyCard key={index} item={item} />
-              ))}
+              {exceptionalEfficiencyListings
+                .slice(0, visibleEfficiencyListings)
+                .map((item, index) => (
+                  <EfficiencyCard key={index} item={item} />
+                ))}
             </div>
 
-            {visibleEfficiencyListings < exceptionalEfficiencyListings.length && (
+            {visibleEfficiencyListings <
+              exceptionalEfficiencyListings.length && (
               <div className="flex justify-center mt-6">
                 <button
                   onClick={handleSeeMoreEfficiency}

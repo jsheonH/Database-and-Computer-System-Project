@@ -27,6 +27,7 @@ export default function CitywideAnalyticsDashboard() {
 
   const [isSafestMode, setIsSafestMode] = useState(true);
 
+  // Fetch borough crime stats
   useEffect(() => {
     fetchWithAuth(
       `${API_BASE}/boroughs/crime-stats?start_date=${startDate}&end_date=${endDate}`
@@ -36,13 +37,17 @@ export default function CitywideAnalyticsDashboard() {
       .catch(console.error);
   }, [startDate, endDate]);
 
+  // Fetch neighborhood safety ranking
   useEffect(() => {
-    fetchWithAuth(`${API_BASE}/neighborhoods/safety-ranking?limit=500&order=safest`)
+    fetchWithAuth(
+      `${API_BASE}/neighborhoods/safety-ranking?limit=500&order=safest`
+    )
       .then((res) => res.json())
       .then((data) => setSafetyRanking(Array.isArray(data) ? data : []))
       .catch(console.error);
   }, []);
 
+  // Fetch crime data for the selected borough
   useEffect(() => {
     const bID = boroughMap[borough];
     fetchWithAuth(
@@ -69,7 +74,8 @@ export default function CitywideAnalyticsDashboard() {
         <h1 className="text-3xl font-bold">Citywide Analytics Dashboard</h1>
 
         <p className="text-slate-600">
-          Explore borough trends, neighborhood safety rankings, and crime data insight.
+          Explore borough trends, neighborhood safety rankings, and crime data
+          insight.
         </p>
       </header>
 

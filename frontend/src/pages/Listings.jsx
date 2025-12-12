@@ -9,9 +9,7 @@ import { API_BASE, BOROUGH_OPTIONS, ROOM_TYPES } from "../constants";
 import { fetchWithAuth } from "../utils/fetchWithAuth";
 
 function Listings() {
-  /** ----------------------------------------------------
-   * Filters + State
-   * ---------------------------------------------------- */
+  // Filters + State
   const [formState, setFormState] = useState({
     borough: BOROUGH_OPTIONS[0].value,
     priceLower: "",
@@ -27,7 +25,7 @@ function Listings() {
   const [isLoadingListings, setIsLoadingListings] = useState(false);
   const [listingsError, setListingsError] = useState("");
 
-  // Pagination
+  // Pagination (frontend only)
   const [visibleCount, setVisibleCount] = useState(20);
 
   const visibleListings = useMemo(
@@ -35,9 +33,7 @@ function Listings() {
     [listings, visibleCount]
   );
 
-  /** ----------------------------------------------------
-   * Fetch listings using /listings/search
-   * ---------------------------------------------------- */
+  // Fetch listings using /listings/search
   useEffect(() => {
     const controller = new AbortController();
 
@@ -66,8 +62,7 @@ function Listings() {
 
         const res = await fetchWithAuth(url, { signal: controller.signal });
 
-        if (!res.ok)
-          throw new Error(`Listings request failed (${res.status})`);
+        if (!res.ok) throw new Error(`Listings request failed (${res.status})`);
 
         const data = await res.json();
         const listingsArray = Array.isArray(data) ? data : [];
@@ -88,9 +83,7 @@ function Listings() {
     return () => controller.abort();
   }, [appliedFilters]);
 
-  /** ----------------------------------------------------
-   * Handlers
-   * ---------------------------------------------------- */
+  // Handlers
   const handleInputChange = (field, value) => {
     setFormState((prev) => ({ ...prev, [field]: value }));
   };
@@ -116,19 +109,17 @@ function Listings() {
     setVisibleCount((prev) => prev + 20);
   };
 
-  /** ----------------------------------------------------
-   * Render
-   * ---------------------------------------------------- */
   return (
     <div className="flex w-full max-w-[1400px] flex-col gap-8 px-6 pb-16 pt-8 text-slate-900">
       {/* GLOBAL LOADING INDICATOR */}
       {isLoadingListings && (
         <div className="fixed left-0 right-0 top-0 z-50">
           <div className="h-1 w-full overflow-hidden bg-indigo-100">
-            <div className="h-full w-1/3 bg-indigo-600" 
-                 style={{ 
-                   animation: 'loading 1s ease-in-out infinite',
-                 }} 
+            <div
+              className="h-full w-1/3 bg-indigo-600"
+              style={{
+                animation: "loading 1s ease-in-out infinite",
+              }}
             />
           </div>
           <style>{`
@@ -144,9 +135,25 @@ function Listings() {
       {/* LOADING STATUS BAR */}
       {isLoadingListings && (
         <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
-          <svg className="h-5 w-5 animate-spin text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          <svg
+            className="h-5 w-5 animate-spin text-blue-600"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            ></circle>
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
           </svg>
           <div className="text-sm font-medium text-blue-700">
             Loading listings…
@@ -171,10 +178,7 @@ function Listings() {
 
       {/* MAP + FILTERS */}
       <div className="grid w-full grid-cols-1 items-start gap-4 lg:grid-cols-[2fr_1fr]">
-        <ListingsMapPanel
-          listings={listings}
-          isLoading={isLoadingListings}
-        />
+        <ListingsMapPanel listings={listings} isLoading={isLoadingListings} />
 
         <ListingsFiltersPanel
           formState={formState}
@@ -225,10 +229,7 @@ function Listings() {
         {/* Listings Grid */}
         <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visibleListings.map((listing) => (
-            <ListingCard
-              key={listing.id}
-              listing={listing}
-            />
+            <ListingCard key={listing.id} listing={listing} />
           ))}
         </div>
 

@@ -25,6 +25,7 @@ export default function ComparePage() {
   const getCacheKey = (id) => `${id}-${startDate}-${endDate}`;
   const getCachedData = (id) => compareData[getCacheKey(id)];
 
+  // Fetch neighborhood pricing and borough crime stats
   useEffect(() => {
     const loadBootstrap = async () => {
       try {
@@ -61,6 +62,7 @@ export default function ComparePage() {
     loadBootstrap();
   }, []);
 
+  // Fetch comparison data for selected neighborhoods
   useEffect(() => {
     const loadComparisons = async () => {
       if (!selectedNeighborhoods.length) return;
@@ -83,7 +85,9 @@ export default function ComparePage() {
         let payloads = [];
 
         if (useDummy) {
-          payloads = neighborhoodsToFetch.map((id) => dummy.compare?.[id] || []);
+          payloads = neighborhoodsToFetch.map(
+            (id) => dummy.compare?.[id] || []
+          );
         } else {
           const responses = await Promise.all(
             neighborhoodsToFetch.map((id) =>
@@ -102,7 +106,7 @@ export default function ComparePage() {
           payloads.forEach((payload, idx) => {
             const id = neighborhoodsToFetch[idx];
             const cacheKey = `${id}-${startDate}-${endDate}`;
-            
+
             if (!Array.isArray(payload) || !payload.length) return;
 
             const base = payload[0];
@@ -136,12 +140,17 @@ export default function ComparePage() {
     loadComparisons();
   }, [selectedNeighborhoods, startDate, endDate, compareData]);
 
+  // Calculate city average price
   const cityAvgPrice = useMemo(() => {
     if (!pricing.length) return null;
-    const total = pricing.reduce((sum, p) => sum + (Number(p.avg_price) || 0), 0);
+    const total = pricing.reduce(
+      (sum, p) => sum + (Number(p.avg_price) || 0),
+      0
+    );
     return total / pricing.length;
   }, [pricing]);
 
+  // Calculate safety vs price
   const safetyVsPrice = useMemo(() => {
     return selectedNeighborhoods
       .map((id) => {
@@ -155,6 +164,7 @@ export default function ComparePage() {
       .sort((a, b) => b.safety - a.safety);
   }, [compareData, selectedNeighborhoods, startDate, endDate]);
 
+  // Handle adding a neighborhood to the comparison
   const handleAddSelection = () => {
     if (!selectedId) return;
     const idNum = Number(selectedId);
@@ -162,12 +172,15 @@ export default function ComparePage() {
     setSelectedNeighborhoods((prev) => [...prev, idNum]);
   };
 
+  // Handle removing a neighborhood from the comparison
   const handleRemove = (id) => {
     setSelectedNeighborhoods((prev) => prev.filter((n) => n !== id));
   };
 
+  // Get pricing data for a neighborhood
   const selectedPricing = (id) => pricing.find((p) => p.id === id);
 
+  // Get pricing rows for the comparison table
   const pricingRows = selectedNeighborhoods
     .map((id) => {
       const detail = getCachedData(id);
@@ -175,18 +188,24 @@ export default function ComparePage() {
       if (!detail && !basic) return null;
       return {
         id,
-        neighborhood: detail?.neighborhood_name || basic?.neighborhood_name || id,
+        neighborhood:
+          detail?.neighborhood_name || basic?.neighborhood_name || id,
         borough: detail?.borough_name || basic?.borough_name || "—",
         avg_price: formatCurrency(detail?.avg_price ?? basic?.avg_price),
         min_price: formatCurrency(detail?.min_price ?? basic?.min_price),
         max_price: formatCurrency(detail?.max_price ?? basic?.max_price),
-        availability: formatNumber(detail?.avg_availability ?? basic?.avg_availability),
-        rating: formatNumber(detail?.avg_rating ?? basic?.avg_rating, { minimumFractionDigits: 1 }),
+        availability: formatNumber(
+          detail?.avg_availability ?? basic?.avg_availability
+        ),
+        rating: formatNumber(detail?.avg_rating ?? basic?.avg_rating, {
+          minimumFractionDigits: 1,
+        }),
         listings: formatNumber(detail?.total_listings ?? basic?.total_listings),
       };
     })
     .filter(Boolean);
 
+  // Get crime rows for the comparison table
   const crimeRows = selectedNeighborhoods
     .map((id) => {
       const detail = getCachedData(id);
@@ -219,8 +238,8 @@ export default function ComparePage() {
           Compare NYC neighborhoods side-by-side
         </h1>
         <p className="text-slate-600">
-          Analyze pricing, availability, and safety for multiple neighborhoods with borough and
-          city context.
+          Analyze pricing, availability, and safety for multiple neighborhoods
+          with borough and city context.
         </p>
         {useDummy && (
           <p className="text-xs font-semibold text-amber-700">
@@ -232,7 +251,9 @@ export default function ComparePage() {
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_6px_20px_rgba(15,23,42,0.06)] flex flex-col gap-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-semibold text-slate-700">Neighborhood</label>
+            <label className="text-sm font-semibold text-slate-700">
+              Neighborhood
+            </label>
             <div className="flex items-center gap-2">
               <select
                 value={selectedId}
@@ -253,12 +274,15 @@ export default function ComparePage() {
               </button>
             </div>
             <p className="text-xs text-slate-500">
-              Data source: `/neighborhoods/pricing` and `/neighborhoods/:id/compare`
+              Data source: `/neighborhoods/pricing` and
+              `/neighborhoods/:id/compare`
             </p>
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-semibold text-slate-700">Start date</label>
+            <label className="text-sm font-semibold text-slate-700">
+              Start date
+            </label>
             <input
               type="date"
               value={startDate}
@@ -268,7 +292,9 @@ export default function ComparePage() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-semibold text-slate-700">End date</label>
+            <label className="text-sm font-semibold text-slate-700">
+              End date
+            </label>
             <input
               type="date"
               value={endDate}
@@ -284,13 +310,17 @@ export default function ComparePage() {
             return (
               <Chip
                 key={id}
-                label={`${info?.neighborhood_name || id} (${info?.borough_name || "?"})`}
+                label={`${info?.neighborhood_name || id} (${
+                  info?.borough_name || "?"
+                })`}
                 onRemove={() => handleRemove(id)}
               />
             );
           })}
           {!selectedNeighborhoods.length && (
-            <p className="text-sm text-slate-600">Add neighborhoods to start comparing.</p>
+            <p className="text-sm text-slate-600">
+              Add neighborhoods to start comparing.
+            </p>
           )}
         </div>
       </section>
@@ -316,12 +346,24 @@ export default function ComparePage() {
               return (
                 <StatCard
                   key={id}
-                  title={`${base?.neighborhood_name || id} · ${base?.borough_name || ""}`}
+                  title={`${base?.neighborhood_name || id} · ${
+                    base?.borough_name || ""
+                  }`}
                   primary={formatCurrency(data?.avg_price ?? base?.avg_price)}
-                  secondary={`Safety score: ${Math.max(Math.min(formatNumber(Number(data?.safety_score_0_100), {
-                    minimumFractionDigits: 1,
-                  }), 0), 100)}`}
-                  hint={`Listings: ${formatNumber(data?.total_listings ?? base?.total_listings)} · Availability: ${formatNumber(data?.avg_availability ?? base?.avg_availability)} days`}
+                  secondary={`Safety score: ${Math.max(
+                    Math.min(
+                      formatNumber(Number(data?.safety_score_0_100), {
+                        minimumFractionDigits: 1,
+                      }),
+                      0
+                    ),
+                    100
+                  )}`}
+                  hint={`Listings: ${formatNumber(
+                    data?.total_listings ?? base?.total_listings
+                  )} · Availability: ${formatNumber(
+                    data?.avg_availability ?? base?.avg_availability
+                  )} days`}
                   accent={idx % 2 === 0 ? "indigo" : "emerald"}
                 />
               );
@@ -433,7 +475,9 @@ export default function ComparePage() {
                 <tbody className="divide-y divide-slate-100 bg-white text-sm">
                   {boroughStats.map((b) => (
                     <tr key={b.borough} className="hover:bg-slate-50">
-                      <td className="px-3 py-2 font-semibold text-slate-800">{b.borough}</td>
+                      <td className="px-3 py-2 font-semibold text-slate-800">
+                        {b.borough}
+                      </td>
                       <td className="px-3 py-2 text-slate-800">
                         {formatNumber(b.total_crimes)}
                       </td>
@@ -457,4 +501,3 @@ export default function ComparePage() {
     </div>
   );
 }
-

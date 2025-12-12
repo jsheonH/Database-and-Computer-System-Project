@@ -14,6 +14,8 @@ function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
+
+      {/* Protected routes require authentication to access (defaults to /sign-in) */}
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<Home />} />
         <Route path="/home" element={<Home />} />

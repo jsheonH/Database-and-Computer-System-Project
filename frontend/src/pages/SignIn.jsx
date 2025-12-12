@@ -9,12 +9,16 @@ function SignIn() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Handle Google sign-in
   const handleGoogleSignIn = async () => {
     setError("");
     setIsLoading(true);
     try {
       const result = await signInWithPopup(auth, googleProvider);
-      console.log("[SignIn] Google user:", result?.user?.email || result?.user?.uid);
+      console.log(
+        "[SignIn] Google user:",
+        result?.user?.email || result?.user?.uid
+      );
       // TODO: redirect or refresh auth-aware components after sign-in
     } catch (err) {
       console.error("[SignIn] Google sign-in failed:", err);
@@ -24,16 +28,16 @@ function SignIn() {
     }
   };
 
+  // Redirect to home if user is already signed in
   if (!loading && user) {
     return <Navigate to="/home" replace />;
   }
 
   return (
     <div className="mx-auto flex w-full max-w-[900px] flex-col gap-8 px-6 pb-16 pt-8 text-slate-900">
-
       <header className="flex flex-col gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
-        NYC Airbnb Insights
+          NYC Airbnb Insights
         </p>
         <h1 className="text-3xl font-bold leading-tight">Sign in</h1>
         <p className="text-slate-600">
@@ -43,7 +47,6 @@ function SignIn() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_6px_20px_rgba(15,23,42,0.08)]">
         <div className="flex flex-col gap-4">
-
           {error && (
             <div className="rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}

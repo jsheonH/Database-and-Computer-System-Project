@@ -17,9 +17,7 @@ function Listing() {
   const [safetyData, setSafetyData] = useState(null);
   const [isLoadingSafety, setIsLoadingSafety] = useState(false);
 
-  /** ----------------------------------------------------
-   * Fetch listing details
-   * ---------------------------------------------------- */
+  // Fetch listing details
   useEffect(() => {
     const controller = new AbortController();
 
@@ -55,9 +53,7 @@ function Listing() {
     return () => controller.abort();
   }, [id]);
 
-  /** ----------------------------------------------------
-   * Fetch safety score data
-   * ---------------------------------------------------- */
+  // Fetch safety score data
   useEffect(() => {
     if (!listing?.neighborhood_id) return;
 
@@ -99,9 +95,7 @@ function Listing() {
     return () => controller.abort();
   }, [listing?.neighborhood_id, id]);
 
-  /** ----------------------------------------------------
-   * Initialize Google Map
-   * ---------------------------------------------------- */
+  // Initialize Google Map
   useEffect(() => {
     if (!listing || !listing.latitude || !listing.longitude) return;
 
@@ -184,9 +178,7 @@ function Listing() {
     }
   }, [listing]);
 
-  /** ----------------------------------------------------
-   * Helper: Get safety score color
-   * ---------------------------------------------------- */
+  // Helper: Get safety score color
   const getSafetyScoreColor = (score) => {
     if (score >= 80) return "text-green-600 bg-green-50 border-green-200";
     if (score >= 60) return "text-yellow-600 bg-yellow-50 border-yellow-200";
@@ -194,9 +186,7 @@ function Listing() {
     return "text-red-600 bg-red-50 border-red-200";
   };
 
-  /** ----------------------------------------------------
-   * Helper: Format room type
-   * ---------------------------------------------------- */
+  // Helper: Format room type
   const formatRoomType = (roomType) => {
     const types = {
       ENTIRE: "Entire home/apt",
@@ -208,9 +198,6 @@ function Listing() {
     return types[roomType] || roomType;
   };
 
-  /** ----------------------------------------------------
-   * Render
-   * ---------------------------------------------------- */
   return (
     <div className="flex w-full max-w-[1400px] flex-col gap-8 px-6 pb-16 pt-8 text-slate-900">
       {/* GLOBAL LOADING INDICATOR */}
@@ -312,7 +299,11 @@ function Listing() {
               <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_6px_20px_rgba(15,23,42,0.08)]">
                 <div
                   ref={mapRef}
-                  style={{ width: "100%", height: "400px", background: "#e5e9f2" }}
+                  style={{
+                    width: "100%",
+                    height: "400px",
+                    background: "#e5e9f2",
+                  }}
                 />
                 <div className="p-4">
                   <div className="flex items-center gap-2 text-sm text-slate-600">
@@ -345,7 +336,9 @@ function Listing() {
               {/* DESCRIPTION */}
               {listing.description && (
                 <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-[0_6px_20px_rgba(15,23,42,0.08)]">
-                  <h2 className="mb-3 text-xl font-semibold">About this listing</h2>
+                  <h2 className="mb-3 text-xl font-semibold">
+                    About this listing
+                  </h2>
                   <p className="whitespace-pre-line text-slate-600 leading-relaxed">
                     {listing.description}
                   </p>
@@ -440,11 +433,15 @@ function Listing() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-600">Accommodates</span>
-                    <span className="font-medium">{listing.accommodates} guests</span>
+                    <span className="font-medium">
+                      {listing.accommodates} guests
+                    </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-600">Bedrooms</span>
-                    <span className="font-medium">{listing.bedrooms ?? "—"}</span>
+                    <span className="font-medium">
+                      {listing.bedrooms ?? "—"}
+                    </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-600">Beds</span>
@@ -452,7 +449,9 @@ function Listing() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-600">Bathrooms</span>
-                    <span className="font-medium">{listing.bathrooms ?? "—"}</span>
+                    <span className="font-medium">
+                      {listing.bathrooms ?? "—"}
+                    </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-600">Availability</span>
@@ -491,7 +490,9 @@ function Listing() {
                         <div className="flex justify-between">
                           <span className="text-slate-600">Cleanliness</span>
                           <span className="font-medium">
-                            {Number(listing.review_scores_cleanliness).toFixed(1)}
+                            {Number(listing.review_scores_cleanliness).toFixed(
+                              1
+                            )}
                           </span>
                         </div>
                       )}
@@ -507,7 +508,9 @@ function Listing() {
                         <div className="flex justify-between">
                           <span className="text-slate-600">Communication</span>
                           <span className="font-medium">
-                            {Number(listing.review_scores_communication).toFixed(1)}
+                            {Number(
+                              listing.review_scores_communication
+                            ).toFixed(1)}
                           </span>
                         </div>
                       )}
@@ -579,7 +582,13 @@ function Listing() {
                       )}`}
                     >
                       <p className="text-3xl font-bold">
-                        {Math.max(Math.min((Number(safetyData.safety_score_0_100)).toFixed(0), 100), 0)}
+                        {Math.max(
+                          Math.min(
+                            Number(safetyData.safety_score_0_100).toFixed(0),
+                            100
+                          ),
+                          0
+                        )}
                       </p>
                       <p className="text-sm font-medium">out of 100</p>
                     </div>
