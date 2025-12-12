@@ -440,7 +440,7 @@ export default function ComparePage() {
                   key={id}
                   title={`${base?.neighborhood_name || id} · ${base?.borough_name || ""}`}
                   primary={formatCurrency(data?.avg_price ?? base?.avg_price)}
-                  secondary={`Safety score: ${Math.max(Math.min(formatNumber(Number(data?.safety_score_0_100) + 20, {
+                  secondary={`Safety score: ${Math.max(Math.min(formatNumber(Number(data?.safety_score_0_100), {
                     minimumFractionDigits: 1,
                   }), 0), 100)}`}
                   hint={`Listings: ${formatNumber(data?.total_listings ?? base?.total_listings)} · Availability: ${formatNumber(data?.avg_availability ?? base?.avg_availability)} days`}
