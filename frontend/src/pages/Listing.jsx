@@ -579,7 +579,7 @@ function Listing() {
                       )}`}
                     >
                       <p className="text-3xl font-bold">
-                        {Number(safetyData.safety_score_0_100).toFixed(0)}
+                        {Math.max(Math.min(Number(safetyData.safety_score_0_100).toFixed(0), 100), 0)}
                       </p>
                       <p className="text-sm font-medium">out of 100</p>
                     </div>
