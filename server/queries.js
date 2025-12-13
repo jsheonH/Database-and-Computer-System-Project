@@ -194,7 +194,7 @@ LIMIT ${limit}
     `;
 }
 
-// route 6: GET /hosts/:host_id/profile
+// Route 6: GET /hosts/:host_id/profile
 const hostProfile_query = (
     host_id
 ) => {
@@ -324,7 +324,7 @@ ORDER BY safety_score_0_100 DESC;
     `;
 }
 
-// route 8: GET /investment/top
+// Route 8: GET /investment/top
 const investmentOpportunityRanking_query = (
     limit,
     min_listings
@@ -718,21 +718,7 @@ ORDER BY
     `;
 }
 
-// TODO: Implement routes 12-16
-
-// Route 12: GET /boroughs
-const getBoroughs_query = () => {
-    return `
-    `;
-}
-
-// Route 12: GET /neighborhoods
-const getNeighborhoods_query = () => {
-    return `
-    `;
-}
-
-// Route 13: GET /listings/:listing_id
+// Route 12: GET /listings/:listing_id
 const getListingDetails_query = (listing_id) => {
     return `
     SELECT 
@@ -770,7 +756,7 @@ const getListingDetails_query = (listing_id) => {
     `;
 }
 
-// Route 14: GET /crimes/map
+// Route 13: GET /crimes/map
 const getCrimesForMap_query = (
     min_lat,
     max_lat,
@@ -802,7 +788,7 @@ const getCrimesForMap_query = (
     `;
 }
 
-// Route 15: GET /listings/map
+// Route 14: GET /listings/map
 const getListingsForMap_query = (
     min_lat,
     max_lat,
@@ -845,12 +831,6 @@ const getListingsForMap_query = (
     `;
 }
 
-// Route 16: GET /statistics/overview
-const getOverviewStatistics_query = () => {
-    return `
-    `;
-}
-
 module.exports = {
     filteredListingSearch_query,
     crimeIncidentSearch_query,
@@ -863,10 +843,7 @@ module.exports = {
     neighborhoodComparison_query,
     bestValueListings_query,
     exceptionalEfficiencyListings_query,
-    getBoroughs_query,
-    getNeighborhoods_query,
     getListingDetails_query,
     getCrimesForMap_query,
-    getListingsForMap_query,
-    getOverviewStatistics_query
+    getListingsForMap_query
 };

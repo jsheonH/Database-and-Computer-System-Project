@@ -460,7 +460,7 @@ const exceptionalEfficiencyListings = async function (req, res) {
 
 // ------------ Helper (Simple) Routes ------------ //
 
-// Route 13: GET /listings/:listing_id
+// Route 12: GET /listings/:listing_id
 const getListingDetails = async function (req, res) {
   const { listing_id } = req.params;
 
@@ -499,7 +499,7 @@ const getListingDetails = async function (req, res) {
   });
 }
 
-// Route 14: GET /crimes/map
+// Route 13: GET /crimes/map
 const getCrimesForMap = async function (req, res) {
   const { min_lat, max_lat, min_lng, max_lng, start_date, end_date, offense_level } = req.query;
 
@@ -549,7 +549,7 @@ const getCrimesForMap = async function (req, res) {
   });
 }
 
-// Route 15: GET /listings/map
+// Route 14: GET /listings/map
 const getListingsForMap = async function (req, res) {
   const { min_lat, max_lat, min_lng, max_lng, borough_id, min_price, max_price } = req.query;
 
